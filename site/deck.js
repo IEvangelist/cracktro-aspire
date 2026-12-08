@@ -380,33 +380,6 @@
     .slide.active .asp-flow .dash { animation-play-state: running; }
     @keyframes asp-march { to { stroke-dashoffset: -16; } }
     @media (prefers-reduced-motion: reduce) { .asp-flow .dash { animation: none; } }
-    .asp-venn { display: grid; grid-template-columns: 820px 1fr; gap: 48px; align-items: center; width: 100%; }
-    .asp-venn .vn svg { width: 820px; height: auto; display: block; overflow: visible; }
-    .asp-venn .loop .fill, .asp-venn .loop .ring { transition: fill .45s ease, stroke-width .45s ease; }
-    .asp-venn .loop .fill { fill: color-mix(in srgb, var(--lc) 9%, transparent); }
-    .asp-venn .loop .ring { fill: none; stroke: var(--lc); stroke-width: 3; stroke-dasharray: 10 10; animation: asp-march 1.6s linear infinite paused; }
-    .slide.active .asp-venn .loop .ring { animation-play-state: running; }
-    .asp-venn .loop .name { fill: var(--lc); font: 700 44px var(--sans); text-anchor: middle; }
-    .asp-venn .loop .verb rect { fill: #0d1117; stroke: var(--lc); stroke-width: 2; }
-    .asp-venn .loop .verb text { fill: #f0f6fc; font: 600 22px var(--mono); text-anchor: middle; dominant-baseline: central; }
-    .asp-venn .hub rect { fill: #0d1117; stroke: #3d444d; stroke-width: 1.5; }
-    .asp-venn .hub text { fill: #f0f6fc; font: 600 20px var(--mono); text-anchor: middle; }
-    /* asp-lift convention: everything stays readable; the current loop's ring and card lift */
-    .slide[data-step="0"] .asp-venn .loop.build, .slide[data-step="1"] .asp-venn .loop.docs, .slide[data-step="2"] .asp-venn .loop.ship { --lit: 1; }
-    .asp-venn .loop .fill { fill: color-mix(in srgb, var(--lc) calc(6% + var(--lit, 0) * 12%), transparent); }
-    .asp-venn .loop .ring { stroke-width: calc(3px + var(--lit, 0) * 2px); }
-    .asp-venn .loop { transform-box: view-box; transition: transform .5s cubic-bezier(.2,.9,.2,1), opacity .5s ease; }
-    .slide[data-step="0"] .asp-venn .loop, .slide[data-step="1"] .asp-venn .loop, .slide[data-step="2"] .asp-venn .loop { opacity: .82; }
-    .slide[data-step="0"] .asp-venn .loop.build, .slide[data-step="1"] .asp-venn .loop.docs, .slide[data-step="2"] .asp-venn .loop.ship { transform: scale(1.12); opacity: 1; }
-    .asp-venn .vn-side .asp-card { transition: transform .45s cubic-bezier(.2,.9,.2,1), box-shadow .45s ease, background .45s ease; }
-    .slide[data-step="0"] .asp-venn .vn-side .build, .slide[data-step="1"] .asp-venn .vn-side .docs, .slide[data-step="2"] .asp-venn .vn-side .ship { transform: scale(1.04); background: #161b22; box-shadow: 0 0 0 1px var(--lc), 0 18px 40px -16px #000; }
-    .asp-venn .vn-side .build { --lc: var(--ac); } .asp-venn .vn-side .docs { --lc: #79c0ff; } .asp-venn .vn-side .ship { --lc: #d2a8ff; }
-    .asp-venn + .asp-note { color: #e6edf3; font-size: 30px; }
-    .asp-venn .vn-side { display: flex; flex-direction: column; gap: 22px; }
-    .asp-venn .vn-side .asp-card { gap: 6px; }
-    .asp-venn .vn-side .asp-card p { font-size: 24px; }
-    .asp-venn .vn-side .asp-card.build { border-left: 4px solid var(--ac); } .asp-venn .vn-side .asp-card.docs { border-left: 4px solid #79c0ff; } .asp-venn .vn-side .asp-card.ship { border-left: 4px solid #d2a8ff; }
-    @media (prefers-reduced-motion: reduce) { .asp-venn .loop .ring { animation: none; } .asp-venn .loop, .asp-venn .vn-side .asp-card { transition: none; } }
 
     /* spotlight: a dense grid softens while one item at a time scales up, sharpens and brightens, then settles back */
     .asp .asp-spotlit > * { transition: transform .5s cubic-bezier(.2,.8,.2,1), opacity .5s ease, box-shadow .5s ease, background .5s ease, border-color .5s ease; transform-origin: center; }
@@ -851,6 +824,7 @@
     // The protagonist: Ducky, the new teammate whose first week the toil band follows and later slides call back to.
     // week(d, time) is a kicker: avatar, a Mon-Fri ribbon filled up to day d (0 = Monday) and the time of the scene.
     const DUCKY = "assets/avatars/ducky.jpg";
+    const octi = name => "data:image/svg+xml," + encodeURIComponent(CracktroDeck.aw.iconSvg(name, "#f0f6fc").replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"'));
     const AGENT_MARK = "data:image/svg+xml," + encodeURIComponent(CracktroDeck.aw.iconSvg("copilot", "#f0f6fc").replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"'));
     const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
     const week = (d, time, label = "Ducky's first week") =>
@@ -920,10 +894,47 @@
         const a = (Math.atan2(end.y - pre.y, end.x - pre.x) * 180) / Math.PI;
         w.g.querySelector(".head").setAttribute("transform", `translate(${end.x.toFixed(1)} ${end.y.toFixed(1)}) rotate(${a.toFixed(1)})`);
         w.len = l2;
+        w.pts = pts.map(s => s.split(" ").map(Number));
         w.shaped = true;
       };
+      // Wire lint: two wires may share a path exactly (a trunk) or stay apart, but never run side by side a few pixels
+      // apart. Warns once per pair when 6+ samples of one wire sit 2-12px from the other.
+      const seg = (p, a, b) => {
+        const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy || 1;
+        const u = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l));
+        return Math.hypot(p[0] - a[0] - u * dx, p[1] - a[1] - u * dy);
+      };
+      const lint = () => {
+        const ws = Object.entries(E);
+        for (let i = 0; i < ws.length; i++)
+          for (let j = i + 1; j < ws.length; j++) {
+            const [ia, A] = ws[i], [ib, B] = ws[j];
+            let run = 0, worst = 0;
+            for (const p of A.pts) {
+              let d = Infinity;
+              for (let k = 1; k < B.pts.length; k++) d = Math.min(d, seg(p, B.pts[k - 1], B.pts[k]));
+              run = d > 2 && d < 12 ? run + 1 : 0;
+              worst = Math.max(worst, run);
+            }
+            if (worst >= 6) console.warn(`flowScene: wires "${ia}" and "${ib}" run side by side; route them apart or share one path.`);
+          }
+        // Card lint: every card's full text (typed lines measured at their final length) keeps 24px clear of the right
+        // edge and 20px of the bottom, so text never crowds a card border.
+        for (const [id, n] of Object.entries(N)) {
+          const card = n.querySelector(".card"), w = +card.getAttribute("width"), hh = +card.getAttribute("height");
+          let right = 0, bottom = 0;
+          n.querySelectorAll("text").forEach(x => {
+            const keep = x.textContent;
+            if (x.dataset.t) x.textContent = x.dataset.t;
+            const bb = x.getBBox();
+            (right = Math.max(right, bb.x + bb.width)), (bottom = Math.max(bottom, bb.y + bb.height));
+            x.textContent = keep;
+          });
+          if (right > w - 24 || bottom > hh - 20) console.warn(`flowScene: card "${id}" text needs ${Math.ceil(right + 24)}x${Math.ceil(bottom + 20)}, card is ${w}x${hh}.`);
+        }
+      };
       const render = () => {
-        if (svg.isConnected) for (const w of Object.values(E)) if (!w.shaped) shape(w);
+        if (svg.isConnected && Object.values(E).some(w => !w.shaped)) (Object.values(E).forEach(w => w.shaped || shape(w)), lint());
         const now = CracktroDeck.reducedMotion() ? Infinity : CracktroDeck.now();
         const st = Object.fromEntries(Object.keys(N).map(id => [id, { show: 0, on: 0, bad: 0, ok: 0, lines: [] }]));
         const wp = Object.fromEntries(Object.keys(E).map(id => [id, 0]));
@@ -1710,7 +1721,7 @@
             { class: "asp-trayd" },
             panel,
             h("div", { class: "asp-traytip" }, "Aspire\nAppHosts running"),
-            h("div", { class: "asp-traybar" }, h("div", { class: "asp-trayico" }, h("img", { src: ASPIRE_LOGO, alt: "Aspire tray icon" }), h("i")), h("div", { class: "clock" }, "9:41", h("br"), "Today"))
+            h("div", { class: "asp-traybar" }, h("div", { class: "asp-trayico" }, h("img", { src: ASPIRE_LOGO, alt: "Aspire tray icon" }), h("i")), h("div", { class: "clock" }, "4:20 PM", h("br"), (d => (d.setDate(d.getDate() - 1), `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`))(new Date())))
           )
         )
       );
@@ -2011,51 +2022,120 @@
         2
       );
     }
-    // AI loops all the way down: build, docs and ship each run an agent loop over the same aspire CLI
+    // Three loops, one feature's life. Loop 1: an Aspire dev and a coding agent build a feature in microsoft/aspire;
+    // agent reviewers take the first pass, teammates approve, and it merges into the release branch.
     {
-      // Each ring is one agent loop; verbs sit on the ring in clockwise order, the direction the dashes march.
-      // Commands match src/Aspire.Cli/Commands (start, logs, otel traces, docs search, api search, publish, deploy, describe).
-      const LOOPS = [
-        ["build", 370, 290, "var(--ac)", "Build", 285, 270, [[158, "aspire start"], [212, "aspire otel traces"], [262, "fix, then restart"]]],
-        ["docs", 630, 290, "#79c0ff", "Docs", 715, 270, [[278, "aspire docs search"], [328, "aspire api search"], [22, "write, then run"]]],
-        ["ship", 500, 510, "#d2a8ff", "Ship", 500, 625, [[38, "aspire publish"], [90, "aspire deploy"], [142, "aspire describe"]]],
-      ];
-      const R = 210;
-      const verb = (cx, cy, deg, label) => {
-        const a = (deg * Math.PI) / 180, x = cx + R * Math.cos(a), y = cy + R * Math.sin(a), w = label.length * 13.3 + 30;
-        return `<g class="verb"><rect x="${x - w / 2}" y="${y - 21}" width="${w}" height="42" rx="21"/><text x="${x}" y="${y}">${label}</text></g>`;
-      };
-      const venn = `<svg viewBox="0 0 1000 760" aria-hidden="true">${LOOPS.map(
-        ([k, cx, cy, c, name, tx, ty, verbs]) =>
-          `<g class="loop ${k}" style="--lc:${c};transform-origin:${cx}px ${cy}px"><circle class="fill" cx="${cx}" cy="${cy}" r="${R}"/><circle class="ring" cx="${cx}" cy="${cy}" r="${R}"/><text class="name" x="${tx}" y="${ty}">${name}</text>${verbs.map(([d, l]) => verb(cx, cy, d, l)).join("")}</g>`
-      ).join("")}<g class="hub"><rect x="418" y="306" width="164" height="138" rx="18"/><image href="${ASPIRE_LOGO}" x="474" y="316" width="52" height="52"/><text x="500" y="398">your AppHost</text><text x="500" y="424">+ aspire CLI</text></g></svg>`;
-      const side = (k, title, body) => h("div", { class: "asp-card " + k }, cap(title), p(...body));
-      const el = section(
-        "agents sym",
-        head("agents · loops", ["AI loops ", em("all the way down")], "Your agent runs three loops on the CLI you already use."),
-        h(
-          "div",
-          { class: "asp-venn" },
-          html("div", { class: "vn" }, venn),
-          h(
-            "div",
-            { class: "vn-side" },
-            side("build", "Build", ["Runs the app and fixes what ", code("logs"), " and ", code("traces"), " show."]),
-            side("docs", "Docs", ["Looks up today's APIs, then writes and runs the code."]),
-            side("ship", "Ship", ["Deploys, then checks every resource with ", code("describe"), "."])
-          )
-        ),
-        at(3, h("p", { class: "asp-note" }, "One CLI, three loops: your agent ", h("b", {}, "builds, learns and ships"), " with the same commands you use."))
-      );
+      const fx = flowScene({
+        vw: 1640,
+        vh: 470,
+        label: "Loop one: an Aspire dev builds a feature with a coding agent and opens a pull request in microsoft/aspire. Agent reviewers review it first, teammates review and approve, and it merges into the release branch.",
+        nodes: {
+          dev: { x: 0, y: 130, w: 340, h: 210, logo: "assets/avatars/mona.jpg", title: "Aspire dev", sub: "microsoft/aspire", lines: [["builds a feature"], ["with a coding agent"]] },
+          pr: { x: 400, y: 130, w: 340, h: 210, logo: octi("pr"), title: "Feature PR", sub: "code + tests", lines: [["agent helps write it"], ["the dev owns it"]] },
+          bots: { x: 840, y: 0, w: 350, h: 170, logo: AGENT_MARK, title: "Agent review", sub: "the first pass", lines: [["comments, fixes pushed"]] },
+          team: { x: 840, y: 300, w: 350, h: 170, logo: octi("person"), title: "Teammates", sub: "the human pass", lines: [["review and approve", "ok"]] },
+          rel: { x: 1300, y: 150, w: 340, h: 170, logo: octi("merge"), title: "release/*", sub: "microsoft/aspire", lines: [["✓ merged", "ok"]] },
+        },
+        edges: {
+          open: { d: "M340 235 H400", token: "PR" },
+          bots: { d: elbow(740, 215, 840, 85, 760), token: "ready" },
+          team: { d: "M1015 170 V300", token: "reviewed" },
+          rel: { d: elbow(1190, 385, 1300, 235, 1210), token: "approved" },
+        },
+        beats: [
+          { cap: "Loop one happens before you ever see a feature: inside the Aspire repo.", do: [["show", "dev", 0], ["light", "dev", 0], ["type", "dev", 300], ["show", "pr", 500], ["show", "bots", 650], ["show", "team", 800], ["show", "rel", 950]] },
+          { cap: "An Aspire dev builds it with a coding agent, and owns the pull request.", do: [["dim", "dev", 0], ["wire", "open", 100, 700], ["light", "pr", 800], ["type", "pr", 900]] },
+          { cap: "Agent reviewers take the first pass, then teammates review and approve.", do: [["dim", "pr", 0], ["wire", "bots", 100, 900], ["light", "bots", 1000], ["type", "bots", 1100], ["wire", "team", 2200, 700], ["dim", "bots", 2900], ["light", "team", 2900], ["type", "team", 3000]] },
+          { cap: "It merges into the release branch, and that merge starts loop two.", do: [["dim", "team", 0], ["wire", "rel", 100, 900], ["light", "rel", 1000], ["type", "rel", 1100], ["ok", "rel", 1500]] },
+        ],
+      });
+      const el = section("agents", head("Agents · loop 1 of 3 · build", ["Agents help build ", em("Aspire itself")], "Before a feature reaches you, it has already been through an agent loop."), fx.el);
       slide(
-        "ai-loops",
+        "loop-build",
         "agents",
-        "What: Three agent loops share one center, your AppHost and the aspire CLI. Build: aspire start, read aspire logs and aspire otel traces, fix, restart. Docs: aspire docs search and aspire api search find today's APIs before the agent writes code, then it runs the result. Ship: aspire publish or aspire deploy, then aspire describe checks every resource.\nWhy: The agent uses the same commands you do, so you can read, rerun and trust every step it takes.\nWhen: Light Build, then Docs, then Ship, then the takeaway. Close the agents band here before deploy.",
+        "What: The first of three loops in one feature's life. An Aspire team developer builds a feature in microsoft/aspire with a coding agent and owns the pull request. Agent reviewers take the first pass, teammates review and approve, and the pull request merges into the release branch.\nWhy: The audience just saw agents debug their app. This shows the Aspire team works the same way, and sets up why the docs and the CLI can keep up with the product.\nWhen: One click per step; land on the merge, which is the trigger for loop two. Mona stands in for any Aspire team developer.",
         el,
-        3
+        3,
+        fx
       );
     }
 
+    // Loop 2: the merge triggers the PR docs check, an agentic workflow that drafts a docs PR into microsoft/aspire.dev's
+    // release branch and assigns the feature's author, who owns getting it merged.
+    {
+      const fx = flowScene({
+        vw: 1640,
+        vh: 470,
+        label: "Loop two: the merge into the Aspire release branch triggers the PR docs check, an agentic workflow in GitHub Actions. It reads the merged feature, drafts a pull request into microsoft/aspire.dev targeting the release branch, and assigns the feature's author, who reviews it until the docs merge into the release documentation.",
+        nodes: {
+          rel: { x: 0, y: 150, w: 340, h: 170, logo: octi("merge"), title: "release/*", sub: "microsoft/aspire", lines: [["✓ feature merged", "ok"]] },
+          wf: { x: 400, y: 130, w: 380, h: 210, logo: AGENT_MARK, title: "PR docs check", sub: "agentic workflow", lines: [["reads the merged PR"], ["and what it changed"]] },
+          draft: { x: 870, y: 0, w: 370, h: 210, logo: octi("pr"), title: "Docs PR", sub: "microsoft/aspire.dev", lines: [["drafted by the agent"], ["→ release branch", "k"]] },
+          owner: { x: 870, y: 280, w: 370, h: 210, logo: "assets/avatars/mona.jpg", title: "The author", sub: "assigned", lines: [["accountable for"], ["the docs landing"]] },
+          docs: { x: 1340, y: 150, w: 300, h: 170, logo: ASPIRE_LOGO, title: "aspire.dev", sub: "release docs", lines: [["✓ documented", "ok"]] },
+        },
+        edges: {
+          trig: { d: "M340 235 H400", token: "merge" },
+          draft: { d: elbow(780, 215, 870, 105, 800), token: "draft PR" },
+          own: { d: "M1055 210 V280", token: "assigns" },
+          land: { d: elbow(1240, 385, 1340, 235, 1260), token: "merged" },
+        },
+        beats: [
+          { cap: "Loop two starts the moment loop one merges.", do: [["show", "rel", 0], ["light", "rel", 0], ["type", "rel", 300], ["show", "wf", 500], ["show", "draft", 650], ["show", "owner", 800], ["show", "docs", 950]] },
+          { cap: "The merge triggers the PR docs check, an agentic workflow in GitHub Actions.", do: [["dim", "rel", 0], ["wire", "trig", 100, 700], ["light", "wf", 800], ["type", "wf", 900]] },
+          { cap: "It drafts a docs PR on aspire.dev against the release branch, and assigns the feature's author.", do: [["dim", "wf", 0], ["wire", "draft", 100, 900], ["light", "draft", 1000], ["type", "draft", 1100], ["wire", "own", 2300, 700], ["dim", "draft", 3000], ["light", "owner", 3000], ["type", "owner", 3100]] },
+          { cap: "The author owns the docs, so the feature ships documented. Loop three runs on your machine.", do: [["dim", "owner", 0], ["wire", "land", 100, 900], ["light", "docs", 1000], ["type", "docs", 1100], ["ok", "docs", 1500]] },
+        ],
+      });
+      const el = section("agents", head("Agents · loop 2 of 3 · document", ["Every feature ", em("drafts its own docs")], "A merge into the release branch hands the feature to an agent that writes it up for aspire.dev."), fx.el);
+      slide(
+        "loop-docs",
+        "agents",
+        "What: The second loop. A merge into the microsoft/aspire release branch triggers the PR docs check, an agentic workflow running in GitHub Actions. It reads the merged pull request, drafts a docs pull request into microsoft/aspire.dev targeting the release branch, and assigns the feature's author, who is accountable for the docs landing. Once merged, the feature is part of the release documentation.\nWhy: Docs usually lag features. Here the agent does the first draft and a named human owns the outcome, so the release ships documented.\nWhen: One click per step. Stress the accountability beat: the agent drafts, the author owns it.",
+        el,
+        3,
+        fx
+      );
+    }
+
+    // Loop 3: the release ships; Ducky's agent uses the Aspire skills, which call the aspire CLI. The CLI revalidates
+    // aspire.dev docs and API pages with ETags, serving unchanged pages from its cache and downloading only what changed.
+    {
+      const fx = flowScene({
+        vw: 1640,
+        vh: 470,
+        label: "Loop three: an Aspire release ships. Ducky's coding agent uses the Aspire skills, which call the aspire CLI to search docs and APIs. The CLI asks aspire.dev with ETags: unchanged pages come from its local cache with a 304, changed pages download with a 200. The agent answers from today's docs, including the feature documented in loop two.",
+        nodes: {
+          ship: { x: 0, y: 150, w: 300, h: 170, logo: octi("tag"), title: "Release", sub: "code + docs", lines: [["feature included", "ok"]] },
+          agent: { x: 400, y: 130, w: 380, h: 210, logo: DUCKY, title: "Ducky's agent", sub: "Aspire skills", lines: [["\"add the new feature\""], ["→ aspire docs search", "k"]] },
+          cli: { x: 880, y: 150, w: 320, h: 170, logo: ASPIRE_LOGO, title: "aspire CLI", sub: "docs · APIs", lines: [["If-None-Match: <etag>", "k"]] },
+          cache: { x: 1300, y: 0, w: 340, h: 170, logo: octi("package"), title: "Local cache", sub: "304 Not Modified", lines: [["unchanged pages", "dim"]] },
+          site: { x: 1300, y: 300, w: 340, h: 170, logo: octi("globe"), title: "aspire.dev", sub: "200 · changed", lines: [["only the new pages", "ok"]] },
+        },
+        edges: {
+          ship: { d: "M300 235 H400", token: "release" },
+          ask: { d: "M780 215 H880", token: "search" },
+          hit: { d: elbow(1200, 210, 1300, 85, 1220), token: "304" },
+          miss: { d: elbow(1200, 260, 1300, 385, 1220), token: "200" },
+          answer: { d: "M880 290 H780", token: "answer" },
+        },
+        beats: [
+          { cap: "Loop three runs on your machine, once the release ships.", do: [["show", "ship", 0], ["light", "ship", 0], ["type", "ship", 300], ["show", "agent", 500], ["show", "cli", 650], ["show", "cache", 800], ["show", "site", 950]] },
+          { cap: "Ducky asks their agent for the new feature. The Aspire skills hand the question to the aspire CLI.", do: [["dim", "ship", 0], ["wire", "ship", 100, 700], ["light", "agent", 800], ["type", "agent", 900], ["wire", "ask", 2200, 700], ["dim", "agent", 2900], ["light", "cli", 2900], ["type", "cli", 3000]] },
+          { cap: "The CLI checks aspire.dev with ETags: unchanged pages come from its cache, and only what changed downloads.", do: [["wire", "hit", 100, 900], ["light", "cache", 1000], ["type", "cache", 1100], ["wire", "miss", 1500, 900], ["light", "site", 2400], ["type", "site", 2500]] },
+          { cap: "The agent answers from today's docs, including the page loop two wrote.", do: [["dim", "cli", 0], ["dim", "cache", 0], ["dim", "site", 0], ["wire", "answer", 100, 800], ["light", "agent", 900], ["ok", "agent", 900]] },
+        ],
+      });
+      const el = section("agents", head("Agents · loop 3 of 3 · ship", ["Your agent reads ", em("today's release")], "Aspire skills run on the aspire CLI, which keeps aspire.dev docs fresh with ETags and a local cache."), fx.el);
+      slide(
+        "loop-ship",
+        "agents",
+        "What: The third loop. When a release ships, developers' agents use the Aspire skills, which call the aspire CLI to search docs and APIs. The CLI revalidates aspire.dev pages with ETags: unchanged pages are served from its local cache (304 Not Modified), changed pages download (200). The agent answers from today's docs, including the page drafted in loop two.\nWhy: This closes the story: the feature an Aspire dev built in loop one, documented in loop two, reaches Ducky's agent in loop three without stale training data.\nWhen: One click per step. Pause on the ETag beat; it's why the agent is both fresh and fast.",
+        el,
+        3,
+        fx
+      );
+    }
 
     // ---------- band: deploy ----------
 
@@ -2083,24 +2163,24 @@
     // Same model, any target: the AppHost fans out to four environments. Each wire draws to its target, the card lights
     // and types the one AppHost line that adds it and what publish produces. Calls back to Friday's hand-written compose file.
     {
-      const row = (y, logo, title, call, outp) => ({ x: 560, y, w: 1080, h: 110, logo, title, lx: 500, ly: 48, lh: 36, lines: [[call, "k"], [outp, "ok"]] });
+      const row = (y, logo, title, call, outp) => ({ x: 560, y, w: 1080, h: 120, logo, title, lx: 500, ly: 48, lh: 36, lines: [[call, "k"], [outp, "ok"]] });
       const fx = flowScene({
         vw: 1640,
-        vh: 500,
+        vh: 520,
         cls: "rows",
         label: "One AppHost with cache, api and frontend fans out to Docker Compose, Kubernetes, Azure Container Apps and AWS CDK in preview, each added with one environment call.",
         nodes: {
-          host: { x: 0, y: 175, w: 400, h: 150, logo: ASPIRE_LOGO, title: "AppHost", sub: "cache · api · frontend" },
+          host: { x: 0, y: 180, w: 400, h: 150, logo: ASPIRE_LOGO, title: "AppHost", sub: "cache · api · frontend" },
           compose: row(0, logoUri("docker"), "Docker Compose", 'AddDockerComposeEnvironment("compose")', "→ docker-compose.yaml + .env"),
           k8s: row(130, logoUri("kubernetes"), "Kubernetes", 'AddKubernetesEnvironment("k8s")', "→ Helm chart for any cluster"),
           aca: row(260, "assets/brand/azure-container-apps.svg", "Azure Container Apps", 'AddAzureContainerAppEnvironment("aca")', "→ Bicep, provisioned by aspire deploy"),
           aws: row(390, logoUri("aws", ["#252f3e", "#f0f6fc"]), "AWS · preview", 'AddAWSCDKEnvironment("aws", …)', "→ AWS CDK stacks"),
         },
         edges: {
-          compose: { d: elbow(400, 235, 560, 55, 470), token: "compose" },
-          k8s: { d: elbow(400, 245, 560, 185, 470), token: "k8s" },
-          aca: { d: elbow(400, 255, 560, 315, 470), token: "aca" },
-          aws: { d: elbow(400, 265, 560, 445, 470), token: "aws" },
+          compose: { d: elbow(400, 255, 560, 60, 470), token: "compose" },
+          k8s: { d: elbow(400, 255, 560, 190, 470), token: "k8s" },
+          aca: { d: elbow(400, 255, 560, 320, 470), token: "aca" },
+          aws: { d: elbow(400, 255, 560, 450, 470), token: "aws" },
         },
         beats: [
           { cap: "Add a compose environment, and Friday's hand-written compose file is generated from the model.", do: [["show", "host", 0], ["light", "host", 0], ["show", "compose", 200], ["show", "k8s", 300], ["show", "aca", 400], ["show", "aws", 500], ["wire", "compose", 700, 900], ["light", "compose", 1600], ["type", "compose", 1700]] },

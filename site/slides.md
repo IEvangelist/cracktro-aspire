@@ -817,7 +817,7 @@ VS Code, Aspire extension, languageModelTools, language model tools, MCP, Model 
 - Inside VS Code, the agent gets the same buttons you have.
 - Start and stop the AppHost, attach the debugger, explain a launch failure, plus the MCP tools.
 - Is that a lot of tools?
-- It's every control you'd use yourself, grouped by job. Together they form three loops.
+- It's every control you'd use yourself, grouped by job. And the Aspire team builds with the same loops.
 
 #### Visualization
 
@@ -828,32 +828,100 @@ techniques: table
 composition: juxtaposed
 animation: progressive-reveal
 
-### AI loops all the way down {#ai-loops}
+### Agents help build Aspire itself {#loop-build}
+
+#### Notes
+
+illustrative
 
 #### Summary
 
-One CLI, three loops around your AppHost: an agent builds with aspire start, aspire logs and aspire otel traces; learns today's APIs with aspire docs search and aspire api search; and ships with aspire publish, aspire deploy and aspire describe. It drives the same commands you use.
+Loop one of three in one feature's life: an Aspire dev builds a feature in microsoft/aspire with a coding agent and owns the pull request; agent reviewers take the first pass, teammates review and approve, and it merges into the release branch.
 
 #### Keywords
 
-AI loops, agent loop, coding agent, build, docs, ship, AppHost, aspire CLI, aspire start, aspire logs, aspire otel traces, telemetry, aspire docs search, aspire api search, aspire publish, aspire deploy, aspire describe, aspire.dev, feedback loop
+AI loops, agent loop, microsoft/aspire, pull request, coding agent, agent reviewers, code review, approval, release branch, merge, flow
 
 #### Captions
 
-- Thursday's fix was one turn of a loop.
-- Build with logs and traces, learn today's APIs, then ship and check what shipped.
-- Does the agent need anything you don't have?
-- No. It drives the commands you use, so you can rerun every step.
+- Loop one happens before you ever see a feature: inside the Aspire repo.
+- An Aspire dev builds it with a coding agent; agent reviewers take the first pass, then teammates approve.
+- So who's accountable for what ships?
+- The dev who owns the pull request. It merges into the release branch, and that merge starts loop two.
 
 #### Visualization
 
 slide-type: diagram
 analytical-intent: flow
-narrative-pattern: rhythm
-techniques: network-graph
-composition: superposed
-animation: ambient, progressive-reveal
+narrative-pattern: journey
+techniques: flow-diagram
+composition: single
+animation: staged-transition, progressive-reveal
+devices: highlight
 
+### Every feature drafts its own docs {#loop-docs}
+
+#### Notes
+
+illustrative
+
+#### Summary
+
+Loop two: the merge into the Aspire release branch triggers the PR docs check, an agentic workflow in GitHub Actions that drafts a docs pull request into microsoft/aspire.dev targeting the release branch and assigns the feature's author, who is accountable for the docs landing in the release documentation.
+
+#### Keywords
+
+AI loops, PR docs check, agentic workflow, GitHub Actions, microsoft/aspire.dev, docs pull request, release branch, release documentation, author accountability, flow
+
+#### Captions
+
+- Loop two starts the moment loop one merges.
+- The merge triggers the PR docs check, an agentic workflow that drafts the docs pull request on aspire.dev.
+- And if nobody reviews the draft?
+- Somebody always does: the feature's author is assigned. The feature ships documented, and loop three starts on your machine.
+
+#### Visualization
+
+slide-type: diagram
+analytical-intent: flow
+narrative-pattern: journey
+techniques: flow-diagram
+composition: single
+animation: staged-transition, progressive-reveal
+devices: highlight
+continuity: same layout as #loop-build so the three loops read as one series
+
+### Your agent reads today's release {#loop-ship}
+
+#### Notes
+
+illustrative
+
+#### Summary
+
+Loop three: once a release ships, developers' agents use the Aspire skills, which call the aspire CLI; the CLI revalidates aspire.dev docs and API pages with ETags, serving unchanged pages from its local cache and downloading only what changed, so the agent answers from today's docs.
+
+#### Keywords
+
+AI loops, agent skills, aspire CLI, aspire docs search, aspire api search, ETag, If-None-Match, 304 Not Modified, caching, aspire.dev, release, fresh docs, flow, Ducky
+
+#### Captions
+
+- Loop three runs on your machine, once the release ships.
+- Ducky asks their agent for the new feature; the Aspire skills hand the question to the aspire CLI.
+- Doesn't it download all the docs every time?
+- No. ETags mean unchanged pages come from the cache and only what changed downloads. The agent answers from today's docs.
+
+#### Visualization
+
+slide-type: diagram
+analytical-intent: flow
+narrative-pattern: journey, transformation
+techniques: flow-diagram
+composition: single
+animation: staged-transition, progressive-reveal
+devices: highlight, annotation
+continuity: same layout as #loop-build so the three loops read as one series
 ### Deploy {#deploy}
 
 #### Summary
