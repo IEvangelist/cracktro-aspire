@@ -269,6 +269,9 @@
     .af-e .march { stroke: var(--ac); stroke-width: 3.5; stroke-dasharray: 12 14; opacity: 0; transition: opacity .5s; }
     .af-e.drawn .ink { opacity: .3; }
     .af-e.drawn .march { opacity: 1; animation: af-march 1.1s linear infinite; }
+    .af-e .lead { stroke: var(--ac); stroke-width: 3.5; opacity: 0; transition: opacity .3s; }
+    .af-e .head { fill: var(--ac); opacity: 0; transition: opacity .3s; filter: drop-shadow(0 0 6px var(--ac2)); }
+    .af-e.drawn .lead, .af-e.drawn .head { opacity: 1; }
     .af-e .af-dot { opacity: 0; }
     .af-e.live .af-dot { opacity: 1; }
     .af-dot circle { fill: #fff; filter: drop-shadow(0 0 6px var(--ac)) drop-shadow(0 0 14px var(--ac)); }
@@ -866,14 +869,12 @@
     //   nodes: { id: { x, y, w, h, logo?, title, sub?, lines?: (text | [text, cls])[] } }   x, y = top left
     //   edges: { id: { d, label?, lx?, ly?, anchor?, token? } }
     //   beats: [{ cap?, do: [[verb, id, atMs, durMs?]] }] with verbs show, wire, light, type, bad, ok, on (a CSS selector)
-    let flowSeq = 0;
     const flowScene = ({ vw, vh, label, nodes, edges = {}, beats, extra = "", cls = "" }) => {
       const esc = CracktroDeck.aw.esc;
-      const uid = "af" + flowSeq++;
-      let g = `<defs><marker id="${uid}A" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill: var(--ac)"/></marker></defs>`;
+      let g = "";
       for (const [id, e] of Object.entries(edges))
         g +=
-          `<g class="af-e" data-e="${id}"><path class="track" d="${e.d}"/><path class="ink" pathLength="1" d="${e.d}"/><path class="march" d="${e.d}" marker-end="url(#${uid}A)"/>` +
+          `<g class="af-e" data-e="${id}"><path class="track" d="${e.d}"/><path class="ink" pathLength="1" d="${e.d}"/><path class="march" d="${e.d}"/><path class="lead" d="${e.d}"/><path class="head" d="M0 0 L-20 -10 L-14 0 L-20 10 Z"/>` +
           (e.label ? `<text class="af-l" x="${e.lx}" y="${e.ly}" text-anchor="${e.anchor || "middle"}">${[].concat(e.label).map((l, k) => `<tspan x="${e.lx}" dy="${k ? 26 : 0}">${esc(l)}</tspan>`).join("")}</text>` : "") +
           `<g class="af-dot"><circle r="10"/>${e.token ? `<text y="-20">${esc(e.token)}</text>` : ""}</g></g>`;
       for (const [id, nd] of Object.entries(nodes)) {
@@ -893,11 +894,28 @@
       const cap = h("p", { class: "af-cap" }, capOn, capOff);
       const el = h("div", { class: "asp-af" }, svg, cap);
       const N = Object.fromEntries([...svg.querySelectorAll(".af-n")].map(x => [x.dataset.n, x]));
-      const E = Object.fromEntries([...svg.querySelectorAll(".af-e")].map(x => [x.dataset.e, { g: x, ink: x.querySelector(".ink"), dot: x.querySelector(".af-dot"), len: 0 }]));
+      const E = Object.fromEntries([...svg.querySelectorAll(".af-e")].map(x => [x.dataset.e, { g: x, ink: x.querySelector(".ink"), dot: x.querySelector(".af-dot"), len: 0, shaped: false }]));
       const full = id => [...N[id].querySelectorAll(".ln")].map(t => t.getAttribute("data-t"));
       let step = 0, t0 = 0;
       const clamp = u => Math.max(0, Math.min(1, u));
+      // Arrow geometry, once the SVG is in the document: every line is resampled to stop 11px short of the true end,
+      // a solid lead-in covers its last 16px, and a notched head sits at the end on the path's tangent, so the line
+      // always runs into the back of the arrow and never past its sides, on straight and curved wires alike.
+      const shape = w => {
+        const p = w.ink, L = p.getTotalLength(), end = p.getPointAtLength(L), pre = p.getPointAtLength(L - 3), stop = L - 11;
+        const pts = [];
+        for (let s = 0, n = Math.max(2, Math.ceil(stop / 6)); s <= n; s++) { const q = p.getPointAtLength((stop * s) / n); pts.push(`${q.x.toFixed(1)} ${q.y.toFixed(1)}`); }
+        const d = "M" + pts.join(" L");
+        w.g.querySelectorAll(".track, .ink, .march, .lead").forEach(x => x.setAttribute("d", d));
+        const l2 = p.getTotalLength();
+        w.g.querySelector(".lead").style.strokeDasharray = `0 ${Math.max(0, l2 - 16).toFixed(1)} 16 9999`;
+        const a = (Math.atan2(end.y - pre.y, end.x - pre.x) * 180) / Math.PI;
+        w.g.querySelector(".head").setAttribute("transform", `translate(${end.x.toFixed(1)} ${end.y.toFixed(1)}) rotate(${a.toFixed(1)})`);
+        w.len = l2;
+        w.shaped = true;
+      };
       const render = () => {
+        if (svg.isConnected) for (const w of Object.values(E)) if (!w.shaped) shape(w);
         const now = CracktroDeck.reducedMotion() ? Infinity : CracktroDeck.now();
         const st = Object.fromEntries(Object.keys(N).map(id => [id, { show: 0, on: 0, bad: 0, ok: 0, lines: [] }]));
         const wp = Object.fromEntries(Object.keys(E).map(id => [id, 0]));
@@ -940,8 +958,7 @@
           w.g.classList.toggle("drawn", p >= 1);
           w.g.classList.toggle("live", p > 0 && p < 1);
           if (p > 0 && p < 1) {
-            w.len ||= w.ink.getTotalLength();
-            const pt = w.ink.getPointAtLength(w.len * CracktroDeck.aw.ease(p));
+           const pt = w.ink.getPointAtLength(w.len * CracktroDeck.aw.ease(p));
             w.dot.setAttribute("transform", `translate(${pt.x} ${pt.y})`);
           }
         }
