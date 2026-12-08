@@ -21,3 +21,5 @@ npx serve site
 Pushing to `main` deploys to GitHub Pages.
 
 Built with the [cracktro](https://github.com/github/gh-aw/tree/main/.github/skills/cracktro) skill.
+
+The OpenGraph card source is [`og/og.html`](og/og.html); it renders to `site/og.png` at 1200x630.
