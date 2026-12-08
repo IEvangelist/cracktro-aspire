@@ -302,9 +302,8 @@
     .af-n.ghost .card { stroke-dasharray: 8 8; }
     .af-sum { fill: color-mix(in srgb, var(--ac3) 85%, #0d1117); stroke: var(--ac); stroke-width: 2; filter: drop-shadow(0 0 20px color-mix(in srgb, var(--ac2) 60%, transparent)); }
     .af-sumt { fill: #f0f6fc; font: 600 26px var(--mono); text-anchor: middle; }
-    .af-cap.typing::after { content: "▍"; color: var(--ac); animation: af-caret .7s steps(1) infinite; }
+    .af-cap .rest { color: transparent; }
     @keyframes af-march { to { stroke-dashoffset: -26; } }
-    @keyframes af-caret { 50% { opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { .af-n .in, .af-e .ink { transition: none; } .af-e.drawn .march { animation: none; } }
 
     /* ports scattered across files */
@@ -889,7 +888,9 @@
           `</g></g>`;
       }
       const svg = CracktroDeck.aw.svg({ cls: "af " + cls, viewBox: `0 0 ${vw} ${vh}`, label }, g + extra);
-      const cap = h("p", { class: "af-cap" });
+      // The full caption is laid out from the start and revealed in place, so centred text never shifts as it types.
+      const capOn = h("span"), capOff = h("span", { class: "rest", "aria-hidden": "true" });
+      const cap = h("p", { class: "af-cap" }, capOn, capOff);
       const el = h("div", { class: "asp-af" }, svg, cap);
       const N = Object.fromEntries([...svg.querySelectorAll(".af-n")].map(x => [x.dataset.n, x]));
       const E = Object.fromEntries([...svg.querySelectorAll(".af-e")].map(x => [x.dataset.e, { g: x, ink: x.querySelector(".ink"), dot: x.querySelector(".af-dot"), len: 0 }]));
@@ -945,9 +946,9 @@
           }
         }
         svg.querySelectorAll("[data-sel]").forEach(x => x.classList.toggle("on", sel.has(x.dataset.sel)));
-        const shown = capText.slice(0, capChars);
-        if (cap.textContent !== shown) cap.textContent = shown;
-        cap.classList.toggle("typing", shown.length < capText.length);
+        const shown = capText.slice(0, capChars), rest = capText.slice(shown.length);
+        if (capOn.textContent !== shown) capOn.textContent = shown;
+        if (capOff.textContent !== rest) capOff.textContent = rest;
       };
       return {
         el,
