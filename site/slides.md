@@ -1,8 +1,15 @@
 # Cracktro slide list
 
 Ordered slides of this deck, linked by stable Id (`#<id>`), never by position. Format: one `###` section
-`<Heading> {#<id>}` per slide, then `####` fields Notes (optional: `illustrative`), Summary, Keywords, Captions.
-Band headers are generated from `BANDS` in deck.js; list them too, with a Summary starting `Band header (<band>):`.
+`<Heading> {#<id>}` per slide, then `####` fields Notes (optional: `illustrative`), Summary, Keywords, Captions,
+Visualization. Band headers are generated from `BANDS` in deck.js; list them too, with a Summary starting
+`Band header (<band>):`.
+
+Deck story: Ducky, a new teammate, loses a first week to setup toil (Monday's README and errors, Tuesday's port,
+Wednesday's failed checkout for order 8812, Friday's three files). Later bands pay those days off: WithReference
+answers Tuesday, the checkout trace replays Wednesday, an agent fixes order 8812 on Thursday, deploy targets generate
+Friday's compose file, and next Monday Ducky onboards the next teammate with a three-step README. Captions follow
+four beats (hook, detail, the skeptic's question, the payoff); a slide's last caption sets up the next slide in its band.
 
 ### Aspire {#title}
 
@@ -16,8 +23,18 @@ Aspire, aspire.dev, distributed apps, code-first, AppHost, introduction, develop
 
 #### Captions
 
-- What if your whole app started with one command?
-- Aspire composes distributed apps in code.
+- Think back to your first day on your current project.
+- How long did it take before the app ran on your machine?
+- What if the whole thing started with one command?
+- That's Aspire: your distributed app, composed in code.
+
+#### Visualization
+
+slide-type: title
+narrative-pattern: contextualization
+techniques: illustration
+composition: single
+animation: ambient
 
 ### The toil {#the-toil}
 
@@ -27,12 +44,12 @@ Band header (The toil): one new developer's first week of long READMEs, familiar
 
 #### Keywords
 
-toil, setup, onboarding, scripts, ports, README, docker compose, YAML, local development, errors, logs
+toil, setup, onboarding, scripts, ports, README, docker compose, YAML, local development, errors, logs, Ducky
 
 #### Captions
 
-- Where does local setup hurt?
-- One new teammate, one long first week.
+- Meet Ducky. Ducky joined the team this morning.
+- This is Ducky's first week, one day at a time.
 
 ### Day one ends at step 14 {#readme-step-14}
 
@@ -42,16 +59,27 @@ illustrative
 
 #### Summary
 
-A new developer's first day disappears into a setup README that grew with every service, and the steps that stall them are secrets, ports and waiting for databases.
+Ducky's first day disappears into a setup README that grew with every service, and the steps that stall them are secrets, ports and waiting for databases.
 
 #### Keywords
 
-README, onboarding, new hire, first day, setup steps, developer experience, documentation rot, local environment, spotlight
+README, onboarding, new hire, first day, setup steps, developer experience, documentation rot, local environment, spotlight, Ducky, week ribbon
 
 #### Captions
 
-- Day one. The new teammate opens the README.
-- By lunch, they're still on step 14.
+- Monday, 9:00. Ducky clones the repo and opens the README.
+- Fourteen steps: three terminals, a secret passed by hand, a port you edit in three files.
+- Surely a careful person gets through it by lunch?
+- By lunch, Ducky is still on step 14, asking in chat why nothing loads. The afternoon brings errors.
+
+#### Visualization
+
+slide-type: concept
+narrative-pattern: accumulation, reveal
+techniques: table, data-comic
+composition: single
+animation: progressive-reveal
+devices: highlight, annotation
 
 ### Then come the errors {#these-errors}
 
@@ -65,8 +93,19 @@ EADDRINUSE, port already allocated, ECONNREFUSED, missing environment variable, 
 
 #### Captions
 
-- Then come the errors: ports, ordering, secrets, CORS and certificates.
-- None of them are your code. They are the setup around it.
+- Monday afternoon. The errors arrive, and you've seen every one of them.
+- Ports already taken, a database that wasn't ready, a secret that lives in someone's DMs.
+- So is Ducky's code broken?
+- Not one line of it. It's all wiring, and the worst of it is a single port number.
+
+#### Visualization
+
+slide-type: concept
+narrative-pattern: accumulation
+techniques: small-multiples
+composition: panels
+animation: progressive-reveal
+devices: highlight
 
 ### One port lives in four files {#port-5432}
 
@@ -84,8 +123,19 @@ hardcoded ports, port conflicts, configuration drift, .env, appsettings, docker 
 
 #### Captions
 
-- Someone moves Postgres to 5433.
-- Four files hold that port. Two never hear about it.
+- Tuesday. Ducky moves Postgres to 5433 to run two branches side by side.
+- That port is written down in four files: env, compose, app settings and a start script.
+- Two of them get updated. Which two?
+- Nobody knows until a request fails, and on Wednesday one does.
+
+#### Visualization
+
+slide-type: code
+narrative-pattern: anomaly, reveal
+techniques: code-listing, small-multiples
+composition: panels
+animation: progressive-reveal
+devices: highlight
 
 ### The bug is in one of five terminals {#five-terminals}
 
@@ -95,16 +145,27 @@ illustrative
 
 #### Summary
 
-Without correlated telemetry, one failed request leaves evidence across every process's terminal and developers match lines by eye.
+Without correlated telemetry, one failed request for order 8812 leaves evidence across every process's terminal and developers match lines by eye.
 
 #### Keywords
 
-logs, terminals, debugging, correlation, distributed tracing, observability, local development, scattered logs, bug hunt
+logs, terminals, debugging, correlation, distributed tracing, observability, local development, scattered logs, bug hunt, order 8812, deadlock
 
 #### Captions
 
-- A checkout fails. The answer is in one of five terminals.
-- Nothing connects them, so you scroll, grep and guess.
+- Wednesday, 16:00. Order 8812 fails at checkout in Ducky's first demo.
+- The clues are real, but they're spread across five terminals with nothing tying them together.
+- So which window do you read first?
+- You scroll, grep and guess. Remember order 8812; we'll replay it. By Friday, even the description of the app disagrees with itself.
+
+#### Visualization
+
+slide-type: concept
+narrative-pattern: anomaly
+techniques: small-multiples
+composition: panels
+animation: progressive-reveal
+devices: highlight
 
 ### Three files describe one app {#three-files}
 
@@ -122,8 +183,19 @@ source of truth, docker compose, start script, README, topology, drift, readines
 
 #### Captions
 
-- Which Redis do we run? Three files, three answers.
-- None of them is the source of truth.
+- Friday. Ducky asks a simple question: which Redis do we run?
+- Compose says 7, the README says 6, and the start script just sleeps for ten seconds.
+- Isn't one of them the real answer?
+- None of them is. What if one file were the source of truth, and could run the whole app?
+
+#### Visualization
+
+slide-type: concept
+narrative-pattern: contrast
+techniques: code-listing, small-multiples
+composition: juxtaposed
+animation: progressive-reveal
+devices: highlight, annotation
 
 ### One AppHost {#one-apphost}
 
@@ -137,8 +209,8 @@ AppHost, app model, code-first, resources, references, orchestration
 
 #### Captions
 
-- What replaces the scripts and the YAML?
-- One AppHost, written in code.
+- Scripts, YAML and a README couldn't agree on Ducky's app.
+- So describe it once, in code: one AppHost.
 
 ### The whole app fits on one screen {#apphost}
 
@@ -152,25 +224,47 @@ AppHost, apphost.mts, apphost.cs, apphost.go, TypeScript, C#, Go, Golang, polygl
 
 #### Captions
 
-- What does an AppHost look like?
-- A cache, an API and a frontend, wired in about fifteen lines.
-- Prefer C# or Go? Same model, line for line.
+- Here's the AppHost: a cache, an API and a frontend, in about fifteen lines.
+- Each resource is one call, and the lines between them say who needs whom.
+- Does my team have to switch languages for this?
+- No. The same model reads line for line in C# and Go, and services keep their own languages. So how does the API find the cache?
+
+#### Visualization
+
+slide-type: code
+narrative-pattern: overview-to-detail
+techniques: code-listing
+composition: juxtaposed
+animation: progressive-reveal, staged-transition
+devices: highlight, annotation
 
 ### WithReference writes the config for you {#with-reference}
 
 #### Summary
 
-References inject connection strings, URIs, endpoints and ports as environment variables, so nothing is hardcoded.
+References inject connection strings, URIs, endpoints and ports as environment variables, so nothing is hardcoded; the flow calls back to Tuesday's port copied into four files.
 
 #### Keywords
 
-WithReference, environment variables, connection strings, API_HTTP, endpoint variables, service discovery, endpoints, ports, configuration injection
+WithReference, environment variables, connection strings, API_HTTP, CACHE_URI, PORT, endpoint variables, service discovery, endpoints, ports, configuration injection, flow, callback
 
 #### Captions
 
-- How does the API find the cache?
-- WithReference injects the connection as environment variables.
-- Ports are assigned at run time, so checkouts don't collide.
+- Three resources in the AppHost, and not one port written down.
+- withReference sends the cache's connection to the API as environment variables, and the API gets its own port at run time.
+- Remember Tuesday's port in four files?
+- Now it lives in none of them. Next question: who starts first?
+
+#### Visualization
+
+slide-type: diagram
+analytical-intent: flow
+narrative-pattern: journey, accumulation
+techniques: flow-diagram
+composition: single
+animation: staged-transition, progressive-reveal
+devices: highlight, annotation, direct-labels
+continuity: callback to #port-5432
 
 ### WaitFor ends the startup race {#wait-for}
 
@@ -184,8 +278,20 @@ WaitFor, startup order, health checks, readiness, dependencies, race condition, 
 
 #### Captions
 
-- How do services start in the right order?
-- WaitFor gates each one on its dependencies' health.
+- Friday's start script guessed with sleep 10. WaitFor doesn't guess.
+- The API waits for the cache to report healthy; the frontend waits for the API.
+- So my app is now resilient to its dependencies?
+- Careful. This is a startup gate, and that's all it is.
+
+#### Visualization
+
+slide-type: diagram
+analytical-intent: temporal
+narrative-pattern: journey
+techniques: swimlane, timeline
+composition: single
+animation: progressive-reveal, playhead
+devices: direct-labels
 
 ### Start order is a local dev convenience {#wait-resilience}
 
@@ -199,8 +305,21 @@ WaitFor, resilience, retries, timeouts, circuit breaker, standard resilience han
 
 #### Captions
 
-- WaitFor is a startup gate for local dev.
-- When a dependency blips at runtime, your app's resilience policies take over.
+- After startup, WaitFor steps aside.
+- When the cache restarts mid-run, an API without retries fails; one with retries rides out the blip.
+- So who handles failures while the app is running?
+- Your app does, with resilience policies, in whatever languages you already run.
+
+#### Visualization
+
+slide-type: diagram
+analytical-intent: temporal, comparison
+narrative-pattern: contrast
+techniques: swimlane, timeline
+composition: juxtaposed
+animation: progressive-reveal
+devices: annotation, direct-labels
+continuity: extends the #wait-for timeline past startup
 
 ### Bring the stack you already run {#polyglot}
 
@@ -214,8 +333,19 @@ polyglot, C#, TypeScript, JavaScript, Python, Java, Go, Rust, containers, execut
 
 #### Captions
 
-- What can an AppHost run?
-- Apps in many languages, containers and executables.
+- What can an AppHost actually run?
+- Apps in seven languages, any container image, and plain executables.
+- Even that odd binary nobody wants to touch?
+- Even that one. It gets logs and a lifecycle like everything else.
+
+#### Visualization
+
+slide-type: concept
+narrative-pattern: accumulation
+techniques: small-multiples
+composition: panels
+animation: progressive-reveal
+devices: pictograms
 
 ### aspire run {#aspire-run}
 
@@ -229,8 +359,8 @@ aspire run, CLI, dashboard, OpenTelemetry, logs, traces, metrics
 
 #### Captions
 
-- What happens when you run it?
-- One command, one dashboard, every signal.
+- Ducky's week needed five terminals.
+- Watch what one command does instead.
 
 ### One command starts everything {#one-command}
 
@@ -240,16 +370,28 @@ illustrative
 
 #### Summary
 
-aspire run builds the AppHost, starts every container and process, and prints the dashboard link.
+aspire run builds the AppHost, starts the cache, then the API once the cache is healthy, then the frontend, and every resource streams telemetry to the dashboard.
 
 #### Keywords
 
-aspire run, CLI, startup, containers, processes, dashboard link, Ctrl+C
+aspire run, CLI, startup, WaitFor, health, containers, processes, dashboard, OTLP, OpenTelemetry, flow, Ctrl+C
 
 #### Captions
 
-- How many terminals do you need?
-- One. aspire run starts everything.
+- One command. The AppHost builds, then starts what it declares.
+- The cache goes healthy, the API starts, then the frontend. That's WaitFor, running.
+- And the logs from all of it?
+- Already streaming into the dashboard. Five terminals became one command. So what does the dashboard show?
+
+#### Visualization
+
+slide-type: diagram
+analytical-intent: flow, temporal
+narrative-pattern: journey, transformation
+techniques: flow-diagram
+composition: single
+animation: staged-transition, progressive-reveal
+devices: highlight, direct-labels
 
 ### The dashboard opens with the app {#dashboard}
 
@@ -267,8 +409,19 @@ dashboard, resources, state, endpoints, console logs, structured logs, traces, m
 
 #### Captions
 
-- Is everything healthy, and where is it listening?
-- The dashboard shows every resource and endpoint.
+- The first question after starting any app: is it healthy, and where is it listening?
+- Every resource, its state, its source and its endpoints, on one page.
+- Didn't you need docker ps and three log windows for that?
+- Not anymore. And the tabs up top go deeper, starting with traces.
+
+#### Visualization
+
+slide-type: diagram
+narrative-pattern: overview-to-detail
+techniques: table, illustration
+composition: dashboard
+animation: progressive-reveal
+devices: highlight
 
 ### One request, every hop {#traces}
 
@@ -286,12 +439,54 @@ distributed tracing, traces, spans, waterfall, OpenTelemetry, latency, debugging
 
 #### Captions
 
+- A trace follows one request across every process it touches.
+- The frontend calls the API, the API checks the cache, misses and fetches the catalog.
 - Where did the time go?
-- A trace follows one request across every service.
+- Into the catalog fetch, visible the first time you run the app. Now replay Ducky's Wednesday.
 
-### The dashboard runs on its own {#dashboard-standalone}
+#### Visualization
+
+slide-type: data
+analytical-intent: temporal, part-to-whole
+narrative-pattern: overview-to-detail, reveal
+techniques: waterfall, timeline
+composition: dashboard
+animation: progressive-reveal
+devices: highlight, direct-labels
+
+### Wednesday's bug, in one trace {#checkout-trace}
 
 #### Notes
+
+illustrative
+
+#### Summary
+
+A callback to the five-terminals slide: order 8812's failed checkout replayed as one distributed trace, whose id travels from the frontend through the api and worker into Postgres, where the deadlock is the one error span; Redis was never involved.
+
+#### Keywords
+
+callback, order 8812, distributed tracing, trace id, error span, deadlock, Postgres, worker, queue, correlation, OpenTelemetry, flow, Ducky, Wednesday
+
+#### Captions
+
+- Wednesday, 16:00, replayed. Order 8812's clues sat in four of five terminals.
+- This time a trace id rides along: frontend, api, worker, and into Postgres.
+- So where did it actually break?
+- Right there, in red. One trace instead of five terminals. And you don't even need an AppHost for this view.
+
+#### Visualization
+
+slide-type: diagram
+analytical-intent: flow
+narrative-pattern: journey, reveal
+techniques: flow-diagram
+composition: single
+animation: staged-transition, progressive-reveal
+devices: highlight, annotation, predict-reveal
+continuity: callback to #five-terminals
+
+### The dashboard runs on its own {#dashboard-standalone}
 
 #### Summary
 
@@ -303,8 +498,18 @@ standalone dashboard, OTLP, OpenTelemetry collector, mcr.microsoft.com/aspire/da
 
 #### Captions
 
-- The dashboard runs on its own: one command or one container image.
-- Point any OpenTelemetry exporter at it and get traces, metrics, logs and GenAI calls.
+- Not ready for an AppHost? The dashboard runs on its own.
+- One command or one container image, and any OpenTelemetry exporter lights it up.
+- Even with our existing compose file?
+- Keep it, and set one environment variable. The dashboard is for people, so what about scripts?
+
+#### Visualization
+
+slide-type: code
+narrative-pattern: contextualization
+techniques: code-listing, small-multiples
+composition: juxtaposed
+animation: progressive-reveal
 
 ### Start it, wait for it, ask about it {#cli-loop}
 
@@ -318,8 +523,18 @@ aspire start, aspire wait, aspire describe, aspire logs, aspire otel, aspire sto
 
 #### Captions
 
-- Can scripts and CI use this too?
-- Start, wait, describe, logs and traces, all from the CLI.
+- Scripts and CI need the same view, without a browser.
+- aspire start runs the app in the background, aspire wait blocks until it's healthy, and describe, logs and otel answer questions.
+- In JSON, for tools?
+- In JSON. Remember these commands; an agent uses them later. But not everyone lives in a terminal.
+
+#### Visualization
+
+slide-type: code
+narrative-pattern: journey
+techniques: code-listing
+composition: juxtaposed
+animation: progressive-reveal
 
 ### F5 in your editor, status in the tray {#tooling}
 
@@ -333,8 +548,18 @@ VS Code, Visual Studio Code, Aspire extension, F5, debugging, command palette, a
 
 #### Captions
 
-- Do I have to live in the terminal?
-- F5 in VS Code, and the tray shows what's running.
+- Prefer your editor? Press F5.
+- The VS Code extension runs and debugs the whole AppHost, and registers the Aspire MCP server.
+- And when I have three AppHosts running across repos?
+- That's what the tray is for.
+
+#### Visualization
+
+slide-type: concept
+narrative-pattern: accumulation
+techniques: small-multiples
+composition: panels
+animation: progressive-reveal
 
 ### Every AppHost, one click away {#tray}
 
@@ -349,8 +574,18 @@ aspire tray, aspire tray start, tray, system tray, menu bar, taskbar, status ico
 #### Captions
 
 - Run aspire tray start once, and a status dot sits next to your clock.
-- Open it to see every AppHost: running, pinned and recent.
-- From any row, open the dashboard, stop it, or jump straight to the code.
+- Open it: every AppHost, running, pinned and recent.
+- Which one has the dashboard I need?
+- Any row opens its dashboard, stops it, or jumps straight to the code.
+
+#### Visualization
+
+slide-type: diagram
+narrative-pattern: overview-to-detail
+techniques: illustration
+composition: single
+animation: staged-transition
+devices: highlight
 
 ### Integrations {#integrations}
 
@@ -364,8 +599,8 @@ integrations, hosting integrations, aspire add, databases, messaging, cloud
 
 #### Captions
 
-- How do I add a database?
-- Integrations, one line at a time.
+- Ducky's README spent four steps on Postgres and Redis.
+- Integrations make each one a line of code.
 
 ### Add a dependency in one line {#aspire-add}
 
@@ -379,8 +614,18 @@ aspire add, PostgreSQL, AddPostgres, AddDatabase, WithDataVolume, hosting integr
 
 #### Captions
 
-- How much work is a new database?
-- aspire add, then one line in the AppHost.
+- aspire add postgresql, then three lines in the AppHost.
+- The integration knows the image, the port and when Postgres is ready.
+- And the connection string?
+- It flows in by reference, exactly like the cache's. So which databases are covered?
+
+#### Visualization
+
+slide-type: code
+narrative-pattern: accumulation
+techniques: code-listing
+composition: juxtaposed
+animation: progressive-reveal
 
 ### Integrations cover the usual suspects {#integration-catalog}
 
@@ -394,8 +639,19 @@ integration catalog, logo wall, PostgreSQL, Redis, MongoDB, MySQL, Oracle, Qdran
 
 #### Captions
 
-- Is my stack covered?
-- Data, messaging, AI and platform integrations, plus any container.
+- Data, messaging, AI and platforms: a sample of the catalog.
+- Search it on aspire.dev or with aspire integration search.
+- What if mine isn't there?
+- Any container or executable is still a resource. And the database you can't containerize?
+
+#### Visualization
+
+slide-type: concept
+narrative-pattern: accumulation
+techniques: small-multiples
+composition: panels
+animation: ambient, progressive-reveal
+devices: pictograms
 
 ### Or connect to what already exists {#external-services}
 
@@ -405,12 +661,22 @@ External services, connection strings and parameters bring shared databases and 
 
 #### Keywords
 
-addExternalService, AddExternalService, addConnectionString, AddConnectionString, addParameter, parameters, secrets, existing resources, run as existing, publish as existing, Azure, withReference, service discovery
+AddExternalService, AddConnectionString, addParameter, parameters, secrets, existing resources, run as existing, publish as existing, Azure, withReference, service discovery
 
 #### Captions
 
-- What about the database we already share?
-- Point the model at it, and reference it by name.
+- Every team has a shared database or a partner API.
+- Give it a name in the model, and reference it like anything else.
+- Even the payments API we don't own?
+- Even that one. Service discovery and config stay in one place.
+
+#### Visualization
+
+slide-type: code
+narrative-pattern: contextualization
+techniques: code-listing
+composition: juxtaposed
+animation: progressive-reveal
 
 ### Agents {#agents}
 
@@ -424,8 +690,8 @@ agents, AI coding agents, Copilot, Claude Code, MCP, skills, context
 
 #### Captions
 
-- What about coding agents?
-- Give them the context you have.
+- Ducky's Wednesday bug is still open.
+- On Thursday, Ducky gets help from an agent.
 
 ### Your agent sees what you see {#agent-context}
 
@@ -439,8 +705,50 @@ coding agents, context, AppHost, runtime, telemetry, aspire describe, aspire ote
 
 #### Captions
 
-- What does an agent need to fix a bug?
-- Architecture, live state and the failing trace.
+- What does an agent need to fix a real bug?
+- The architecture from the AppHost, the live state, and the evidence from telemetry.
+- And without that?
+- It guesses from source, and you review the guess. Watch the difference.
+
+#### Visualization
+
+slide-type: concept
+narrative-pattern: accumulation
+techniques: small-multiples
+composition: panels
+animation: progressive-reveal
+
+### The agent fixes it from the trace {#agent-fix}
+
+#### Notes
+
+illustrative
+
+#### Summary
+
+Thursday: Ducky asks a coding agent to fix order 8812; it reads the failing trace with aspire otel traces, opens the worker code the error span points at, fixes the lock order, verifies with aspire start and aspire wait, and returns a one-file fix with its evidence.
+
+#### Keywords
+
+callback, order 8812, coding agent, aspire otel traces, aspire start, aspire wait, error span, deadlock, fix, verify, evidence, flow, Ducky, Thursday
+
+#### Captions
+
+- Thursday. Ducky hands the failed checkout to a coding agent.
+- It doesn't guess from source. It asks Aspire for the failing trace and opens only the file the span points at.
+- But did the fix actually work?
+- It restarted the app, replayed the checkout and came back green, trace attached. So how do you set up your agent?
+
+#### Visualization
+
+slide-type: diagram
+analytical-intent: flow
+narrative-pattern: journey, transformation
+techniques: flow-diagram
+composition: single
+animation: staged-transition, progressive-reveal
+devices: highlight, annotation
+continuity: callback to #checkout-trace
 
 ### aspire agent init wires it up {#agent-init}
 
@@ -454,8 +762,18 @@ aspire agent init, skills, plugin, MCP, GitHub Copilot, Claude Code, setup
 
 #### Captions
 
-- How do I set up my agent?
-- Run aspire agent init and pick your agents.
+- One command: aspire agent init.
+- Pick your agents, and it installs the Aspire plugin and workflow skills.
+- Do I need MCP?
+- It's optional, one flag away. Either way, it all runs on the same CLI.
+
+#### Visualization
+
+slide-type: code
+narrative-pattern: journey
+techniques: code-listing
+composition: juxtaposed
+animation: progressive-reveal
 
 ### Every skill runs on the aspire CLI {#agent-cli}
 
@@ -465,12 +783,24 @@ Aspire's agent skills and MCP server sit on the aspire CLI, which reports live a
 
 #### Keywords
 
-aspire CLI, agent skills, MCP, aspire agent mcp, aspire docs search, aspire docs get, aspire api search, aspire api get, live documentation, API reference, aspire describe, aspire otel, aspire logs, aspire wait, GitHub Copilot, Claude Code, OpenCode
+aspire CLI, agent skills, MCP, aspire agent mcp, aspire docs search, aspire docs get, aspire api search, aspire api get, live documentation, API reference, aspire describe, aspire otel, aspire logs, aspire wait, GitHub Copilot, Claude Code, OpenCode, flow
 
 #### Captions
 
-- What do the skills actually run?
-- The aspire CLI, against your app and the live docs.
+- Skills and MCP are thin layers. Underneath, the agent runs the aspire CLI.
+- Ask about the app, and it answers from live resources, logs and traces.
+- What about APIs newer than the model's training data?
+- It searches today's docs on aspire.dev. And inside VS Code, it gets even more.
+
+#### Visualization
+
+slide-type: diagram
+analytical-intent: flow, hierarchy
+narrative-pattern: overview-to-detail
+techniques: flow-diagram
+composition: single
+animation: staged-transition, progressive-reveal
+devices: direct-labels
 
 ### Your agent gets the controls you have {#editor-tools}
 
@@ -484,8 +814,19 @@ VS Code, Aspire extension, languageModelTools, language model tools, MCP, Model 
 
 #### Captions
 
-- What can an agent do inside the editor?
-- Start, debug and inspect the app with the same tools you use.
+- Inside VS Code, the agent gets the same buttons you have.
+- Start and stop the AppHost, attach the debugger, explain a launch failure, plus the MCP tools.
+- Is that a lot of tools?
+- It's every control you'd use yourself, grouped by job. Together they form three loops.
+
+#### Visualization
+
+slide-type: concept
+analytical-intent: part-to-whole
+narrative-pattern: overview-to-detail
+techniques: table
+composition: juxtaposed
+animation: progressive-reveal
 
 ### AI loops all the way down {#ai-loops}
 
@@ -499,8 +840,19 @@ AI loops, agent loop, coding agent, build, docs, ship, AppHost, aspire CLI, aspi
 
 #### Captions
 
-- Your agent runs three loops on the CLI you already use.
-- It builds, learns and ships with the same commands you use.
+- Thursday's fix was one turn of a loop.
+- Build with logs and traces, learn today's APIs, then ship and check what shipped.
+- Does the agent need anything you don't have?
+- No. It drives the commands you use, so you can rerun every step.
+
+#### Visualization
+
+slide-type: diagram
+analytical-intent: flow
+narrative-pattern: rhythm
+techniques: network-graph
+composition: superposed
+animation: ambient, progressive-reveal
 
 ### Deploy {#deploy}
 
@@ -514,8 +866,8 @@ deploy, publish, production, Docker Compose, Kubernetes, Azure
 
 #### Captions
 
-- Does this stop at my laptop?
-- The same model goes to production.
+- Ducky's fix works on a laptop.
+- The same model takes it to production.
 
 ### Publish artifacts or deploy directly {#publish-or-deploy}
 
@@ -529,23 +881,46 @@ aspire publish, aspire deploy, artifacts, Docker Compose, Kubernetes manifests, 
 
 #### Captions
 
-- Artifacts or a direct deploy?
-- Publish for your pipeline, deploy to apply it.
+- Two ways out: artifacts or a direct deploy.
+- aspire publish hands your pipeline files; aspire deploy resolves parameters and applies the change.
+- We already own a pipeline. Do we replace it?
+- Keep it and publish into it. Either way, the target is one line.
+
+#### Visualization
+
+slide-type: concept
+narrative-pattern: contrast
+techniques: small-multiples
+composition: juxtaposed
+animation: progressive-reveal
 
 ### Same model, any target {#deploy-targets}
 
 #### Summary
 
-Adding a Docker Compose, Kubernetes, Azure Container Apps or AWS CDK environment sends the same resources to that target; AWS support comes from the AWS-maintained integration and is in preview.
+Adding a Docker Compose, Kubernetes, Azure Container Apps or AWS CDK environment sends the same resources to that target, and the generated compose file calls back to Friday's hand-written one; AWS support comes from the AWS-maintained integration and is in preview.
 
 #### Keywords
 
-deployment targets, AddDockerComposeEnvironment, AddKubernetesEnvironment, AddAzureContainerAppEnvironment, Docker Compose, Kubernetes, Azure Container Apps, Helm, Docker, Azure, AWS, AddAWSCDKEnvironment, AWS CDK, CloudFormation, Aspire.Hosting.AWS, preview
+deployment targets, AddDockerComposeEnvironment, AddKubernetesEnvironment, AddAzureContainerAppEnvironment, Docker Compose, Kubernetes, Azure Container Apps, Helm, Docker, Azure, AWS, AddAWSCDKEnvironment, AWS CDK, CloudFormation, Aspire.Hosting.AWS, preview, flow, callback
 
 #### Captions
 
-- Where can it deploy?
-- Docker Compose, Kubernetes or Azure, from one model.
+- Add a compose environment, and Friday's hand-written compose file is generated from the model.
+- Kubernetes is one more line, Azure Container Apps another.
+- And AWS?
+- In preview, through the AWS-maintained integration. One model, four targets.
+
+#### Visualization
+
+slide-type: diagram
+analytical-intent: flow
+narrative-pattern: accumulation
+techniques: flow-diagram, code-listing
+composition: single
+animation: staged-transition, progressive-reveal
+devices: direct-labels
+continuity: callback to #three-files
 
 ### aspire.dev {#aspire-dev}
 
@@ -559,8 +934,8 @@ aspire.dev, docs, getting started, install, next steps
 
 #### Captions
 
-- Where do I start?
-- aspire.dev.
+- That was Ducky's week, replayed.
+- Here's what changes for your team.
 
 ### What goes away {#before-after}
 
@@ -574,8 +949,52 @@ before and after, recap, README, ports, WaitFor, source of truth, dashboard
 
 #### Captions
 
-- What changes for your team?
-- The README, the ports and the sleeps go away.
+- Five chores from Ducky's week go into one AppHost.
+- The README, the ports, the sleeps, the drift and the scattered logs come out as their replacements.
+- So what does onboarding look like now?
+- Let's find out. It's Monday again.
+
+#### Visualization
+
+slide-type: diagram
+analytical-intent: comparison
+narrative-pattern: transformation
+techniques: flow-diagram
+composition: juxtaposed
+animation: progressive-reveal
+devices: highlight
+
+### The README fits on a sticky note {#next-monday}
+
+#### Notes
+
+illustrative
+
+#### Summary
+
+The bookend to Ducky's first Monday: a week later Ducky onboards the next teammate, the fourteen README steps strike through, and three remain: install a container runtime, install the Aspire CLI, clone and run.
+
+#### Keywords
+
+bookend, callback, README, onboarding, next teammate, Mona, Ducky, install, aspire run, container runtime, Docker, Podman
+
+#### Captions
+
+- Next Monday. Mona joins, and Ducky does the onboarding.
+- Fourteen steps strike through, one by one.
+- What's left?
+- A container runtime, the Aspire CLI, then clone and run. Minutes, not half a day. Want to try it?
+
+#### Visualization
+
+slide-type: concept
+analytical-intent: comparison
+narrative-pattern: transformation, contrast
+techniques: table
+composition: juxtaposed
+animation: progressive-reveal, staged-transition
+devices: highlight
+continuity: bookend to #readme-step-14
 
 ### Two minutes to your first app {#install}
 
@@ -589,8 +1008,18 @@ install, Aspire CLI, install.ps1, install.sh, WinGet, winget install Microsoft.A
 
 #### Captions
 
-- How do I try it?
-- Install the CLI, run aspire new, then aspire run.
+- One line installs the CLI, on any OS or package manager.
+- aspire new gives you a starter in TypeScript, C# or Python, and aspire run starts it.
+- Already have a repo?
+- aspire init adds an AppHost next to the code you have. Then where next?
+
+#### Visualization
+
+slide-type: code
+narrative-pattern: journey
+techniques: code-listing
+composition: panels
+animation: progressive-reveal
 
 ### aspire.dev is the map {#learning-path}
 
@@ -604,8 +1033,18 @@ aspire.dev, documentation, first app, integrations, dashboard, deployment, aspir
 
 #### Captions
 
-- Where do I learn more?
-- aspire.dev, from first app to deployment.
+- Four stops, the same path as this talk.
+- A first app, an integration, the dashboard, then deploy.
+- Can my agent read it too?
+- aspire docs search brings the same pages into the terminal.
+
+#### Visualization
+
+slide-type: guide
+narrative-pattern: journey
+techniques: timeline
+composition: sequential
+animation: progressive-reveal
 
 ### Go compose {#finale}
 
@@ -619,5 +1058,15 @@ thanks, aspire.dev, GitHub, microsoft/aspire, Discord, community, open source
 
 #### Captions
 
-- Where do I go next?
-- aspire.dev, GitHub and Discord. Thank you.
+- Ducky's first week was the last one like that.
+- Make it the last one for your next teammate too.
+- Where do I start?
+- aspire.dev, GitHub and Discord. Thank you, and go compose.
+
+#### Visualization
+
+slide-type: title
+narrative-pattern: contextualization
+techniques: illustration
+composition: single
+animation: ambient

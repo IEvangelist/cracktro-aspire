@@ -31,10 +31,55 @@
   // with an excerpt bundled in the deck (no network request) while the slide's clock and CSS animations hold still;
   // Esc or Close returns focus to the button and the demo resumes from the same point. A file excerpt (YAML or Markdown)
   // must link to its exact lines at a pinned commit: a blob permalink with a full SHA, ?plain=1 (code view, so Markdown
-  // files show line numbers instead of rendering) and a matching #L<first>-L<last> anchor.
-  const EVIDENCE_KINDS = { yaml: "YAML excerpt", markdown: "Markdown excerpt", diff: "Pull request diff", run: "Recorded run" };
+  // files show line numbers instead of rendering) and a matching #L<first>-L<last> anchor. A generated-item excerpt
+  // (issue, pull request or comment a workflow posted) quotes lines of its body (numbered from 1), renders them as
+  // light Markdown, links the item itself, may state its `outcome` (closed as completed, merged, resolved) and may
+  // nest the workflow `source` excerpt that produced it.
+  const EVIDENCE_KINDS = {
+    yaml: "YAML excerpt",
+    markdown: "Markdown excerpt",
+    issue: "Generated issue",
+    pull: "Generated pull request",
+    comment: "Generated comment",
+    review: "Generated review comment",
+    discussion: "Generated discussion",
+    diff: "Pull request diff",
+    run: "Recorded run",
+  };
   const EVIDENCE_FILE_KINDS = new Set(["yaml", "markdown"]);
   const EVIDENCE_PIN = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/blob\/([0-9a-f]{40})\/[^#?\s]+\?plain=1#L(\d+)(?:-L(\d+))?$/;
+  // Generated items link the item itself: issue /issues/<n>; pull /pull/<n>; comment (issue or pull request conversation)
+  // /issues|pull/<n>#issuecomment-<id>; review (pull request review comment) /pull/<n>#discussion_r<id>; discussion
+  // /discussions/<n>, or a discussion comment /discussions/<n>#discussioncomment-<id>. [regex, link text]
+  const GH = String.raw`^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/`;
+  const EVIDENCE_ITEM = {
+    issue: [new RegExp(`${GH}issues\\/(\\d+)$`), "issue"],
+    pull: [new RegExp(`${GH}pull\\/(\\d+)$`), "pull request"],
+    comment: [new RegExp(`${GH}(?:issues|pull)\\/(\\d+)#issuecomment-\\d+$`), "comment on"],
+    review: [new RegExp(`${GH}pull\\/(\\d+)#discussion_r\\d+$`), "review comment on"],
+    discussion: [new RegExp(`${GH}discussions\\/(\\d+)(?:#discussioncomment-\\d+)?$`), "discussion"],
+  };
+  // Light Markdown for one generated-item body line: heading, list, task box and quote markers, **bold**, `code`, [text](link)
+  // as text. Builds DOM nodes (never innerHTML) so item text cannot inject markup.
+  const evdMd = text => {
+    const ln = String(text || "");
+    let m = /^(\s*)(#{1,6})\s+(.*)$/.exec(ln),
+      cls = "evd-p",
+      lead = "",
+      body = ln;
+    if (m) ((cls = `evd-p evd-h${Math.min(m[2].length, 4)}`), (lead = m[1]), (body = m[3]));
+    else if ((m = /^(\s*)[-*+]\s+\[([ xX])\]\s+(.*)$/.exec(ln))) ((lead = `${m[1]}${m[2] === " " ? "☐" : "☑"} `), (body = m[3]));
+    else if ((m = /^(\s*)[-*+]\s+(.*)$/.exec(ln))) ((lead = `${m[1]}• `), (body = m[2]));
+    else if ((m = /^(\s*)>\s?(.*)$/.exec(ln))) ((cls = "evd-p evd-q"), (lead = m[1]), (body = m[2]));
+    const kids = lead ? [lead] : [];
+    for (const t of body.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").split(/(\*\*[^*]+\*\*|`[^`]+`)/)) {
+      if (!t) continue;
+      if (t.startsWith("**") && t.endsWith("**") && t.length > 4) kids.push(h("strong", {}, t.slice(2, -2)));
+      else if (t.startsWith("`") && t.endsWith("`") && t.length > 2) kids.push(h("code", {}, t.slice(1, -1)));
+      else kids.push(t.replace(/\\([\\`*_{}[\]()#+\-.!|>~])/g, "$1"));
+    }
+    return h("span", { class: cls }, ...(kids.length ? kids : [" "]));
+  };
   let evidenceShow = null; // set by create(): opens the panel for a config and its trigger button
   const evidenceCfg = new WeakMap(); // button -> config, so a linked presenter or audience window opens the same panel
   /** @param {CracktroDeck.Evidence} cfg */
@@ -50,9 +95,20 @@
     const last = first + lines.length - 1;
     if (mark.some(n => !Number.isInteger(n) || n < first || n > last)) fail(`mark lines must lie in ${first}-${last}`);
     if (!/^https:\/\//.test(href || "")) fail("href must be an https link to the source");
-    if (EVIDENCE_FILE_KINDS.has(kind)) {
-      const pin = EVIDENCE_PIN.exec(href);
-      if (!pin || +pin[2] !== first || +(pin[3] ?? pin[2]) !== last) fail(`href must link lines L${first}-L${last} at a pinned commit (full SHA) in code view (?plain=1)`);
+    const pinned = (src, l0, n) => {
+      const pin = EVIDENCE_PIN.exec(src);
+      if (!pin || +pin[2] !== l0 || +(pin[3] ?? pin[2]) !== l0 + n - 1) fail(`href must link lines L${l0}-L${l0 + n - 1} at a pinned commit (full SHA) in code view (?plain=1)`);
+    };
+    if (EVIDENCE_FILE_KINDS.has(kind)) pinned(href, first, lines.length);
+    if (EVIDENCE_ITEM[kind] && !EVIDENCE_ITEM[kind][0].test(href)) fail(`href must link the generated ${kind} itself (${EVIDENCE_ITEM[kind][0].source})`);
+    const { source, outcome } = cfg;
+    if (outcome != null && (typeof outcome !== "string" || !outcome || !EVIDENCE_ITEM[kind])) fail("outcome is a short status string for generated items only");
+    if (source) {
+      if (!EVIDENCE_ITEM[kind]) fail(`source is only for generated items (${Object.keys(EVIDENCE_ITEM).join(", ")})`);
+      const { lines: sl, first: sf, mark: sm = [] } = source;
+      if (!Array.isArray(sl) || !sl.length || sl.some(l => typeof l !== "string") || !Number.isInteger(sf) || sf < 1) fail("source needs lines and a 1-based first line");
+      if (sm.some(n => !Number.isInteger(n) || n < sf || n > sf + sl.length - 1)) fail(`source mark lines must lie in ${sf}-${sf + sl.length - 1}`);
+      pinned(source.href, sf, sl.length);
     }
     const b = h("button", {
       class: "evb",
@@ -823,55 +879,107 @@
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   };
-  // Crew: people (and engine agents) as floating bubbles grouped in labelled boxes. Bubbles spring to their home cell
-  // with a slow wobble, push apart and dodge the pointer; with reduced motion they sit still. Sizes follow `weight`,
-  // rings `colors` (a conic ring of several hues) or the group colour. People resolve through aw.who.
+  // Crew (teams): people (and engine agents) as floating bubbles grouped in labelled, tinted boxes, or in labelled rows
+  // (`layout: "rows"`). Bubbles pop in staggered, spring to their home cell with a slow wobble, push apart and dodge
+  // the pointer; with reduced motion they sit still. Sizes follow `weight`, spinning rings `colors` (a conic ring of
+  // several hues, keyed by `legend`) or the group colour. A group may name a `host` (lead) shown as a chip in its
+  // header; with `stack`, consecutive one-person groups share a column. People resolve through aw.who.
   /** @param {CracktroDeck.AwCrewOptions} o @returns {CracktroDeck.AwVisual} */
   const awCrew = o => {
-    const { groups, width = 1680, height = 620, gap = 36, cell: maxCell = 210, seed = 0x63726577 } = o;
+    const { groups, width = 1680, height = 620, gap = 36, cell: maxCell = 210, seed = 0x63726577, layout = "clusters", stack = false, legend } = o;
+    if (!groups.length) throw new Error("CracktroDeck.aw.crew: no groups");
+    const rowsLayout = layout === "rows";
     const PAD = 22,
-      HEAD = 54,
-      LAB = 58;
-    const cols = groups.map(g => Math.max(1, Math.min(4, Math.ceil(g.members.length / 2))));
+      BOXGAP = 20,
+      LAB = 58,
+      TAG = 240;
+    const heads = groups.map(g => (g.host && !rowsLayout ? 112 : 54));
+    const cols = groups.map(g => Math.max(1, Math.min(g.members.length, g.cols ?? Math.min(4, Math.ceil(g.members.length / 2)))));
     const rows = groups.map((g, i) => Math.ceil(g.members.length / cols[i]));
-    const totalCols = cols.reduce((a, b) => a + b, 0);
-    const maxRows = Math.max(...rows);
-    const cell = Math.min(maxCell, (width - gap * (groups.length - 1) - 2 * PAD * groups.length) / totalCols, (height - HEAD - PAD) / maxRows - LAB);
+    /** @type {{ gi: number[], cols: number }[]} */
+    const columns = [];
+    groups.forEach((g, gi) => {
+      const prev = columns[columns.length - 1];
+      const solo = stack && g.members.length === 1;
+      if (solo && prev && prev.cols === 1 && prev.gi.length < 2 && groups[prev.gi[0]].members.length === 1) prev.gi.push(gi);
+      else columns.push({ gi: [gi], cols: cols[gi] });
+    });
+    const totalCols = columns.reduce((a, c) => a + c.cols, 0);
+    const fitH = Math.min(...columns.map(c => (height - c.gi.reduce((a, gi) => a + heads[gi] + PAD, 0) - BOXGAP * (c.gi.length - 1)) / c.gi.reduce((a, gi) => a + rows[gi], 0) - LAB));
     const maxW = Math.max(1, ...groups.flatMap(g => g.members.map(m => m.weight ?? 1)));
-    const el = h("div", { class: "cw", style: `width:${width}px;height:${height}px` });
+    const el = h("div", { class: "cw" + (rowsLayout ? " cw-rows" : ""), style: `width:${width}px;height:${height}px` });
+    if (legend && legend.length)
+      el.append(
+        h(
+          "div",
+          { class: "cw-key" },
+          legend.map((k, i) => h("span", { style: `--i:${i};--c:${k.color}` }, h("i", {}), k.label))
+        )
+      );
+    /** @param {CracktroDeck.AwCrewGroup} g @param {number} i */
+    const hostChip = (g, i) => {
+      if (!g.host) return null;
+      const f = awWho(g.host, i);
+      return h("div", { class: "cw-host", title: [f.label, f.sub].filter(Boolean).join(" · ") }, awFace(f, "cw-hf"), h("div", {}, h("span", {}, g.hostLabel ?? "Hosted by"), h("b", {}, f.label)));
+    };
     /** @type {{ el: HTMLElement, hx: number, hy: number, x: number, y: number, vx: number, vy: number, r: number, ph: number, f: number }[]} */
     const bubbles = [];
-    const usedW = totalCols * cell + groups.length * 2 * PAD + gap * (groups.length - 1);
-    let left = (width - usedW) / 2,
-      n = 0;
-    groups.forEach((g, gi) => {
-      const bw = cols[gi] * cell + 2 * PAD,
-        bh = HEAD + rows[gi] * (cell + LAB) + PAD / 2,
-        top = (height - bh) / 2;
-      const c = g.color || "#4493f8";
-      el.append(h("div", { class: "cw-box", style: `left:${left}px;top:${top}px;width:${bw}px;height:${bh}px;--c:${c}` }, h("b", {}, g.name), h("span", {}, String(g.members.length))));
-      g.members.forEach((m, mi) => {
-        const face = awWho(m, n++);
-        const r = cell * (0.27 + 0.13 * Math.sqrt((m.weight ?? 1) / maxW));
-        const ring = (m.colors && m.colors.length ? m.colors : [c]).slice(0, 8);
-        const conic = ring.length > 1 ? `conic-gradient(${ring.map((k, i) => `${k} ${(i / ring.length) * 360}deg ${((i + 1) / ring.length) * 360}deg`).join(",")})` : ring[0];
-        const col = mi % cols[gi],
-          row = Math.floor(mi / cols[gi]);
-        const inRow = Math.min(cols[gi], g.members.length - row * cols[gi]);
-        const hx = left + PAD + (col + (cols[gi] - inRow) / 2 + 0.5) * cell,
-          hy = top + HEAD + row * (cell + LAB) + cell / 2;
-        const b = h(
-          "div",
-          { class: "cw-b", style: `width:${2 * r}px;height:${2 * r}px;--ring:${conic};--c:${c}`, title: [face.label, face.sub].filter(Boolean).join(" · ") },
-          h("i", { class: "cw-ring" }),
-          awFace(face, "cw-face"),
-          h("div", { class: "cw-l" }, h("b", {}, face.label), face.sub ? h("span", {}, face.sub) : null)
-        );
-        el.append(b);
-        bubbles.push({ el: b, hx, hy, x: hx, y: hy, vx: 0, vy: 0, r, ph: 0, f: 0 });
+    let n = 0;
+    /** @param {CracktroDeck.AwCrewMember} m @param {string} c @param {number} cell @param {number} hx @param {number} hy */
+    const bubble = (m, c, cell, hx, hy) => {
+      const face = awWho(m, n);
+      const r = cell * (0.27 + 0.13 * Math.sqrt((m.weight ?? 1) / maxW));
+      const ring = (m.colors && m.colors.length ? m.colors : [c]).slice(0, 8);
+      const conic = ring.length > 1 ? `conic-gradient(${ring.map((k, i) => `${k} ${(i / ring.length) * 360}deg ${((i + 1) / ring.length) * 360}deg`).join(",")})` : `conic-gradient(${ring[0]}, transparent 70%, ${ring[0]})`;
+      const b = h(
+        "div",
+        { class: "cw-b", style: `width:${2 * r}px;height:${2 * r}px;--ring:${conic};--c:${c};--i:${n};--spin:${5 + (n % 4)}s`, title: [face.label, face.sub].filter(Boolean).join(" · ") },
+        h("i", { class: "cw-ring" }),
+        awFace(face, "cw-face"),
+        h("div", { class: "cw-l" }, h("b", { class: face.label.length > 11 ? "long" : "" }, face.label), face.sub ? h("span", {}, face.sub) : null)
+      );
+      el.append(b);
+      bubbles.push({ el: b, hx, hy, x: hx, y: hy, vx: 0, vy: 0, r, ph: 0, f: 0 });
+      n++;
+    };
+    if (rowsLayout) {
+      // One labelled row per group, members evenly spaced with a gentle zigzag.
+      const rowH = height / groups.length;
+      groups.forEach((g, gi) => {
+        const c = g.color || "#4493f8",
+          k = g.members.length;
+        const step = Math.min(maxCell * 1.9, (width - TAG) / Math.max(1, k));
+        const cell = Math.min(maxCell, step, rowH - LAB);
+        const cy = gi * rowH + (rowH - LAB) / 2;
+        el.append(h("div", { class: "cw-tag", style: `top:${cy}px;--c:${c};--i:${gi}` }, h("b", {}, g.name), h("span", {}, String(k)), hostChip(g, gi)));
+        const x0 = TAG + (width - TAG - step * k) / 2 + step / 2;
+        g.members.forEach((m, j) => bubble(m, c, cell, x0 + j * step, cy + (j % 2 ? cell * 0.08 : -cell * 0.04)));
       });
-      left += bw + gap;
-    });
+    } else {
+      const cell = Math.min(maxCell, (width - gap * (columns.length - 1) - 2 * PAD * columns.length) / totalCols, fitH);
+      const usedW = totalCols * cell + columns.length * 2 * PAD + gap * (columns.length - 1);
+      let left = (width - usedW) / 2,
+        bi = 0;
+      for (const column of columns) {
+        const bw = column.cols * cell + 2 * PAD;
+        const hs = column.gi.map(gi => heads[gi] + rows[gi] * (cell + LAB) + PAD / 2);
+        let top = (height - hs.reduce((a, b) => a + b, 0) - BOXGAP * (hs.length - 1)) / 2;
+        column.gi.forEach((gi, si) => {
+          const g = groups[gi],
+            c = g.color || "#4493f8",
+            bh = hs[si];
+          el.append(h("div", { class: "cw-box", style: `left:${left}px;top:${top}px;width:${bw}px;height:${bh}px;--c:${c};--i:${bi++}` }, h("b", {}, g.name), h("span", {}, String(g.members.length)), hostChip(g, gi)));
+          g.members.forEach((m, mi) => {
+            const col = mi % cols[gi],
+              row = Math.floor(mi / cols[gi]);
+            const inRow = Math.min(cols[gi], g.members.length - row * cols[gi]);
+            bubble(m, c, cell, left + PAD + (col + (column.cols - inRow) / 2 + 0.5) * cell, top + heads[gi] + row * (cell + LAB) + cell / 2);
+          });
+          top += bh + BOXGAP;
+        });
+        left += bw + gap;
+      }
+    }
     /** @type {{ x: number, y: number } | null} */
     let mouse = null,
       last = 0,
@@ -914,7 +1022,7 @@
           return;
         }
         still = false;
-        const dt = Math.min(0.05, last ? (t - last) / 1000 : 1 / 60);
+        const dt = Math.max(0, Math.min(0.05, last ? (t - last) / 1000 : 1 / 60));
         last = t;
         const s = t / 1000,
           damp = Math.pow(0.86, dt * 60);
@@ -1132,6 +1240,8 @@
         return false;
       },
       at: () => k,
+      // → presses from the start: one per stop; while playing, → only stops the play, so a step is still pending
+      steps: () => [auto ? Math.min(k + 1, stops.length - 1) : k + 1, stops.length],
     };
     api.reset(1);
     return api;
@@ -1577,12 +1687,133 @@
             off: t => (click(t, 1800, 0.025, 5, ui), osc(sk.wave || "triangle", 1320, t, 0.05, 0.012, { f1: 990, dest: ui })),
             ...(spec.ui || {}),
           };
+    // Built-in Berlin techno bed, driven by a slide's `techno` level: 4/4 kick, off-beat hats, acid line, claps and
+    // stabs. k in (0..1] sets both tempo (128 → 146 BPM) and how many layers are in; 0 fades it out. It plays on `dry`
+    // and the persistent `master`, so it rolls across slide changes until a slide without `techno` stops it. A skin
+    // with `music: false` keeps it silent; `extend` may replace it.
+    const TZ = { k: 0, timer: null, next: 0, i: 0, bus: null, send: null };
+    const ACID = [36, 36, 48, 36, 39, 36, 43, 46, 36, 36, 48, 51, 36, 39, 43, 36];
+    const ACC = [1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 0, 1, 0];
+    const tnoise = (t, dur, vol, type, f, q = 1, dest = TZ.bus) => {
+      const src = ac.createBufferSource(),
+        bf = ac.createBiquadFilter(),
+        g = ac.createGain();
+      src.buffer = noise();
+      bf.type = type;
+      bf.frequency.value = f;
+      bf.Q.value = q;
+      src.connect(bf);
+      bf.connect(g);
+      g.connect(dest);
+      env(g, t, 0.001, vol, dur);
+      src.start(t, Math.random() * 0.5);
+      src.stop(t + dur + 0.05);
+    };
+    const kick = t => {
+      const o = ac.createOscillator(),
+        g = ac.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(160, t);
+      o.frequency.exponentialRampToValueAtTime(48, t + 0.11);
+      o.connect(g);
+      g.connect(TZ.bus);
+      env(g, t, 0.002, 0.95, 0.32);
+      o.start(t);
+      o.stop(t + 0.4);
+      tnoise(t, 0.012, 0.25, "highpass", 3000);
+    };
+    const acid = (m, t, dur, cutoff, acc) => {
+      const o = ac.createOscillator(),
+        bf = ac.createBiquadFilter(),
+        g = ac.createGain();
+      o.type = "sawtooth";
+      o.frequency.value = hz(m);
+      bf.type = "lowpass";
+      bf.Q.value = acc ? 18 : 11;
+      bf.frequency.setValueAtTime(cutoff * (acc ? 1.8 : 1), t);
+      bf.frequency.exponentialRampToValueAtTime(140, t + dur);
+      o.connect(bf);
+      bf.connect(g);
+      g.connect(TZ.bus);
+      env(g, t, 0.003, acc ? 0.16 : 0.1, dur);
+      o.start(t);
+      o.stop(t + dur + 0.05);
+    };
+    const stab = t =>
+      [60, 63, 67, 70].forEach(m => {
+        const o = ac.createOscillator(),
+          bf = ac.createBiquadFilter(),
+          g = ac.createGain();
+        o.type = "sawtooth";
+        o.frequency.value = hz(m);
+        o.detune.value = (Math.random() - 0.5) * 16;
+        bf.type = "lowpass";
+        bf.frequency.setValueAtTime(3200, t);
+        bf.frequency.exponentialRampToValueAtTime(500, t + 0.18);
+        o.connect(bf);
+        bf.connect(g);
+        g.connect(TZ.send);
+        env(g, t, 0.003, 0.035, 0.18);
+        o.start(t);
+        o.stop(t + 0.25);
+      });
+    const tsched = () => {
+      while (TZ.next < ac.currentTime + 0.12) {
+        const k = TZ.k,
+          s16 = 60 / (128 + 18 * k) / 4,
+          t = TZ.next,
+          i = TZ.i % 16,
+          bar = (TZ.i / 16) | 0;
+        if (i % 4 === 0) kick(t);
+        if (i % 4 === 2) tnoise(t, 0.11, 0.11, "highpass", 8000);
+        if (k > 0.25 && (i === 4 || i === 12)) [0, 0.011, 0.022].forEach(d => tnoise(t + d, d === 0.022 ? 0.14 : 0.02, 0.18, "bandpass", 1500, 1.2));
+        if (k > 0.45 && i % 4 !== 2) tnoise(t, 0.03, 0.035 + (i % 2 ? 0 : 0.02), "highpass", 9500);
+        acid(ACID[i] + (bar % 4 === 3 ? 5 : 0), t, s16 * 0.9, 300 + 2600 * k * (0.6 + 0.4 * Math.sin(TZ.i / 24)), ACC[i]);
+        if (k > 0.7 && (i === 3 || i === 10)) stab(t);
+        if (k > 0.85 && i === 14 && bar % 2) tnoise(t, s16 * 2, 0.06, "bandpass", 600 + 400 * Math.random(), 3);
+        TZ.next += s16;
+        TZ.i++;
+      }
+    };
+    const techno = level => {
+      let k = Math.min(1, Math.max(0, +level || 0));
+      if (muted || sk.music === false || (k > 0 && !init())) k = 0;
+      TZ.k = k;
+      if (k > 0 && !TZ.timer) {
+        const t = ac.currentTime;
+        TZ.bus = ac.createGain();
+        TZ.bus.gain.setValueAtTime(0.0001, t);
+        TZ.bus.gain.exponentialRampToValueAtTime(1, t + 0.4);
+        TZ.bus.connect(dry);
+        TZ.send = ac.createGain();
+        TZ.send.gain.value = 1;
+        TZ.send.connect(TZ.bus);
+        TZ.send.connect(master);
+        TZ.next = t + 0.05;
+        TZ.i = 0;
+        TZ.timer = setInterval(tsched, 25);
+        tsched();
+      } else if (k <= 0 && TZ.timer) {
+        clearInterval(TZ.timer);
+        TZ.timer = null;
+        const b = TZ.bus,
+          s = TZ.send,
+          t = ac.currentTime;
+        b.gain.cancelScheduledValues(t);
+        b.gain.setValueAtTime(b.gain.value, t);
+        b.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+        setTimeout(() => {
+          b.disconnect();
+          s.disconnect();
+        }, 600);
+      }
+    };
     const api = {
       unlock: init,
       cut,
       // a presenter step inside a slide restarts the in-slide sound window
       touch: () => ac && (cueSince = ac.currentTime),
-      techno(_level) {},
+      techno,
       // a slide change: the whoosh, then the band's music shifted by `shift` semitones. The skin may transpose it,
       // swap in one theme for every band (`music: "<name>"`) or drop it (`music: false`).
       slide: (dir, music, shift = 0) =>
@@ -1623,6 +1854,7 @@
       theme(o) {
         sk = o || {};
         mix();
+        if (sk.music === false) this.techno(0);
       },
       toggle() {
         muted = !muted;
@@ -1824,6 +2056,20 @@
   .dots button.col { box-shadow: 0 3px 0 -1px #ffffff80; }
   .dots button.sub { width: 4px; height: 6px; margin: 1px -1px 0; border-radius: 2px; background: #ffffff26; }
   .dots button.sub.on { width: 12px; background: #f0f6fc; }
+  /* in-slide steps (a slide's steps() hook): filled pips are shown steps, hollow ones are what → still runs;
+     all filled and dimmed means → moves to the next slide */
+  .stp { position: fixed; left: 50%; bottom: calc(22px + var(--sb)); transform: translateX(-50%); display: none; align-items: center; gap: 5px; z-index: 4; pointer-events: none;
+    opacity: .55; transition: opacity .3s; color: var(--ui-fg); font: 500 11px/8px var(--mono); letter-spacing: .04em; }
+  .stp.on { display: flex; }
+  .stp.end { opacity: .22; }
+  .stp i { width: 6px; height: 6px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--ui-dot); transition: background .25s, box-shadow .25s; }
+  .stp i.d { background: var(--ui-hi); box-shadow: none; }
+  body.light .stp { color: #424a53; }
+  body.light .stp i { box-shadow: inset 0 0 0 1.5px #818b98; }
+  body.light .stp i.d { background: #1f2328; }
+  .prv-top .prv-stp { color: #9198a1; font-family: var(--mono); font-size: 13px; white-space: nowrap; }
+  .prv-top .prv-stp:empty { display: none; }
+  .prv-top .prv-stp.end { opacity: .55; }
   /* --- example column button (dock): only on a column's head and its examples --- */
   .vnb { position: fixed; right: calc(504px + var(--wz, 0px) + var(--sr)); bottom: calc(10px + var(--sb)); height: 34px; padding: 0 10px 0 6px; display: none; align-items: center; gap: 4px; border: 1px solid var(--ui-line); border-radius: 8px;
     background: var(--ui-bg); color: var(--ui-fg); font: 600 13px/1 var(--mono); cursor: pointer; z-index: 5; transition: color .2s, border-color .2s, background .2s; touch-action: manipulation; }
@@ -1882,11 +2128,13 @@
   body.compact-nav .arrows { display: flex; }
   /* compact dock: translucent after a few idle seconds (body.nav-idle); any touch, key or focus restores it.
      Idle fading preserves hit targets; keyboard focus keeps its control fully readable. */
-  body.compact-nav :is(.arrows, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .mob, .drb, .tourp) { transition: opacity .4s, color .2s, border-color .2s, background .2s,
+  body.compact-nav :is(.arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .mob, .drb, .tourp) { transition: opacity .4s, color .2s, border-color .2s, background .2s,
     transform .45s cubic-bezier(.2,.9,.2,1), bottom .45s cubic-bezier(.2,.9,.2,1); }
   body.compact-nav.nav-idle :is(.arrows, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .mob, .drb, .tourp) { opacity: .4; }
+  body.compact-nav.nav-idle .stp { opacity: .3; }
+  body.compact-nav.nav-idle .stp.end { opacity: .15; }
   body.compact-nav.nav-idle :is(.arrows:has(:focus-visible), .vnb:focus-visible, .snd:focus-visible, .fzb:focus-visible, .smb:focus-visible, .ntb:focus-visible, .ksb:focus-visible, .wzb:focus-visible, .shb:focus-visible, .mob:focus-visible, .drb:focus-visible, .tourp:has(:focus-visible)) { opacity: 1; }
-  @media (prefers-reduced-motion: reduce) { body.compact-nav :is(.arrows, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .mob, .drb, .tourp) { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { body.compact-nav :is(.arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .mob, .drb, .tourp) { transition: none; } }
   .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .mob { position: fixed; right: calc(24px + var(--sr)); bottom: calc(10px + var(--sb)); width: 34px; height: 34px; padding: 6px; border: 1px solid var(--ui-line); border-radius: 8px;
     background: var(--ui-bg); color: var(--ui-fg); cursor: pointer; z-index: 5; transition: color .2s, border-color .2s, background .2s; }
   .snd:hover, .fzb:hover, .smb:hover, .ntb:hover, .ksb:hover, .ccb:hover, .vcb:hover, .wzb:hover, .shb:hover, .mob:hover { color: var(--ui-hi); border-color: var(--ui-fg); }
@@ -1943,7 +2191,7 @@
   body.light .ntb[aria-pressed="true"] { color: #1f2328; }
   /* kiosk mode: slides rotate on their own; the chrome hides except the stop button and the sound toggle beside it,
      which fade when idle */
-  body.kiosk :is(.dots, .arrows, .vnb, .fzb, .smb, .ntb, .wzb, .shb, .mob, .drb, .ink-pad, .spot, .spot-tint, .tourp, .notes, .progress) { display: none !important; }
+  body.kiosk :is(.dots, .arrows, .stp, .vnb, .fzb, .smb, .ntb, .wzb, .shb, .mob, .drb, .ink-pad, .spot, .spot-tint, .tourp, .notes, .progress) { display: none !important; }
   body.kiosk :is(.ksb, .snd) { opacity: 1; color: #f0f6fc; border-color: #f0f6fc; transition: opacity .4s, color .2s, border-color .2s; }
   body.kiosk .snd { right: calc(144px + var(--sr)); }
   body.kiosk.nav-idle :is(.ksb, .snd):not(:focus-visible) { opacity: 0; }
@@ -1980,7 +2228,7 @@
   body.light.kiosk .tmb { color: #1f2328; border-color: #1f2328; background: #e6eaefcc; }
   /* the presenter window: the live slide on the left (the deck's own stage, synced with the audience window), and a
      side panel with the clock, elapsed time, next slide, speaker notes and controls */
-  body.presenter :is(.dots, .arrows, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .pwb, .tmb, .wzb, .shb, .mob, .drb, .tourp, .notes, .progress, .cc) { display: none !important; }
+  body.presenter :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .pwb, .tmb, .wzb, .shb, .mob, .drb, .tourp, .notes, .progress, .cc) { display: none !important; }
   .prv { display: none; }
   body.presenter .prv { position: fixed; top: 0; right: 0; bottom: 0; width: var(--pvw); z-index: 6; display: flex; flex-direction: column; gap: 14px; padding: 16px 18px;
     background: #0d1117; border-left: 1px solid #3d444d; color: #f0f6fc; font: 400 15px/1.4 var(--sans); }
@@ -2315,12 +2563,12 @@
   /* --- kiosk lobby: a shared kiosk link waits for one click, the gesture that may start sound, fullscreen and the animations --- */
   .lby { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px;
     background: #0d1117e6; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #f0f6fc; text-align: center; font-family: var(--sans); }
-  body.lobby :is(.dots, .arrows, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .mob, .drb, .ink-pad, .spot, .spot-tint, .tourp, .notes, .progress) { display: none !important; }
+  body.lobby :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .mob, .drb, .ink-pad, .spot, .spot-tint, .tourp, .notes, .progress) { display: none !important; }
   body.lobby .stage * { animation-play-state: paused !important; }
   /* --- embed: one slide in an iframe, no chrome and no input (the stage is inert) --- */
-  body.embed :is(.dots, .arrows, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .mob, .tourp, .notes, .progress, .cc) { display: none !important; }
+  body.embed :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .mob, .tourp, .notes, .progress, .cc) { display: none !important; }
   /* a video recording (share dialog, Video tab) films the stage alone: no chrome, no pointer */
-  body.rec :is(.dots, .arrows, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .mob, .drb, .pwb, .tmb, .ink-pad, .spot, .spot-tint, .tourp, .notes, .progress, .evb-slot) { display: none !important; }
+  body.rec :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .mob, .drb, .pwb, .tmb, .ink-pad, .spot, .spot-tint, .tourp, .notes, .progress, .evb-slot) { display: none !important; }
   body.rec, body.rec * { cursor: none !important; }
   body.rec .cc-box { bottom: 72px !important; }
   .lby-k { margin: 0; font: 600 14px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: #79c0ff; }
@@ -2503,6 +2751,16 @@
   .evd-m { color: #79c0ff; user-select: none; }
   mark.evd-l { background: #4493f829; border-left-color: #4493f8; color: #f0f6fc; font-weight: 700; }
   mark.evd-l .evd-n { color: #79c0ff; }
+  .evd-md { font: 500 clamp(15px, 1.4vw, 23px)/1.5 var(--sans); background: #0d1117; }
+  .evd-md .evd-l { white-space: pre-wrap; }
+  .evd-md .evd-n { font: 500 .8em/1.9 var(--mono); }
+  .evd-md code { padding: 0 .3em; border-radius: 6px; background: #6e768166; font: .9em var(--mono); }
+  .evd-h1, .evd-h2 { font-size: 1.2em; font-weight: 700; }
+  .evd-h3, .evd-h4 { font-weight: 700; }
+  .evd-q { color: #9198a1; }
+  .evd-o { display: inline-block; margin-right: 1ch; padding: .15em .7em; border-radius: 999px; background: #8957e5; color: #fff; font-weight: 700; }
+  .evd-gen { display: flex; flex-direction: column; gap: clamp(8px, 1.2vh, 14px); padding-top: clamp(10px, 1.6vh, 18px); border-top: 1px solid #3d444d; }
+  .evd-gen .evd-code { font-size: clamp(14px, 1.3vw, 21px); }
   .evd-note { margin: 0; font: 500 clamp(16px, 1.45vw, 23px)/1.4 var(--sans); color: #c9d1d9; }
   .evd-src { align-self: flex-start; font: 600 clamp(14px, 1.2vw, 19px)/1.3 var(--mono); color: #79c0ff; text-underline-offset: 4px; }
   .evd-src:focus-visible, .evd .fz-x:focus-visible { outline: 3px solid #ab7df8; outline-offset: 3px; }
@@ -2662,19 +2920,46 @@
     text-transform: uppercase; color: #8b949e; }
   .ac-n { font: 600 15px/1 var(--mono); letter-spacing: .08em; color: #8b949e; }
   .ac-n b { font: 700 34px/1 var(--sans); letter-spacing: 0; color: #f0f6fc; font-variant-numeric: tabular-nums; margin-right: 4px; }
-  /* aw.crew: grouped bubbles (positions set by tick) */
+  /* aw.crew: grouped bubbles (positions set by tick); boxes and bubbles pop in on the active slide */
   .cw { position: relative; font-family: var(--sans); color: #f0f6fc; touch-action: none; }
-  .cw-box { position: absolute; border-radius: 22px; border: 1px solid rgba(240,246,252,.12); background: rgba(22,27,34,.55); }
-  .cw-box b { position: absolute; left: 22px; top: 14px; font: 700 26px/1 var(--sans); color: #f0f6fc; }
-  .cw-box span { position: absolute; right: 22px; top: 14px; font: 600 20px/1 var(--mono); color: var(--c); }
+  .cw-box { position: absolute; border-radius: 22px; border: 1px solid color-mix(in srgb, var(--c) 45%, #3d444d);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--c) 14%, #161b228c), color-mix(in srgb, var(--c) 3%, #161b228c) 60%);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--c) 30%, transparent); }
+  .cw-box > b { position: absolute; left: 22px; right: 56px; top: 14px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 700 26px/1 var(--sans); color: var(--c); }
+  .cw-box > span, .cw-tag > span { position: absolute; right: 16px; top: 11px; min-width: 30px; padding: 4px 9px; box-sizing: border-box; text-align: center;
+    border-radius: 2em; font: 600 18px/1 var(--mono); color: #f0f6fc; background: color-mix(in srgb, var(--c) 30%, #3d444d); }
+  .cw-host { position: absolute; left: 18px; top: 52px; max-width: calc(100% - 36px); box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 4px 14px 4px 4px; border-radius: 2em;
+    background: color-mix(in srgb, var(--c) 14%, #0d111799); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); white-space: nowrap; }
+  .cw-hf { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--c); display: grid; place-items: center; }
+  .cw-hf.eng svg { width: 56%; height: 56%; }
+  .cw-host > div { min-width: 0; }
+  .cw-hf { flex: none; }
+  .cw-host b { display: block; overflow: hidden; text-overflow: ellipsis; font: 700 18px/1.1 var(--sans); color: #f0f6fc; }
+  .cw-host span { display: block; font: 500 13px/1.2 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: #9198a1; }
+  .cw-tag { position: absolute; left: 0; width: 210px; transform: translateY(-50%); }
+  .cw-tag > b { display: block; padding-right: 56px; font: 600 20px/1.2 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--c); }
+  .cw-tag > span { top: 0; right: 0; }
+  .cw-tag .cw-host { position: relative; left: 0; top: 12px; display: inline-flex; }
+  .cw-key { position: absolute; right: 0; bottom: calc(100% + 18px); display: flex; gap: 26px; }
+  .cw-key span { display: flex; align-items: center; gap: 10px; font: 600 20px/1 var(--mono); color: #f0f6fcd0; }
+  .cw-key i { width: 16px; height: 16px; border-radius: 50%; background: var(--c); box-shadow: 0 0 16px var(--c); }
   .cw-b { position: absolute; left: 0; top: 0; will-change: transform; }
-  .cw-ring { position: absolute; inset: -5px; border-radius: 50%; background: var(--ring); }
-  .cw-face { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #0d1117; border: 3px solid #0d1117;
-    box-sizing: border-box; display: grid; place-items: center; }
+  .cw-ring { position: absolute; inset: -6px; border-radius: 50%; background: var(--ring); box-shadow: 0 0 26px -6px var(--c); animation: cw-spin var(--spin, 6s) linear infinite; }
+  .cw-face { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #0d1117; border: 4px solid #0d1117;
+    box-sizing: border-box; display: grid; place-items: center; transition: scale .3s cubic-bezier(.3,1.6,.4,1); }
+  .cw-b:hover .cw-face { scale: 1.04; }
   .cw-face.eng svg { width: 56%; height: 56%; }
-  .cw-l { position: absolute; left: 50%; top: calc(100% + 10px); transform: translateX(-50%); text-align: center; white-space: nowrap; pointer-events: none; }
+  .cw-l { position: absolute; left: 50%; top: calc(100% + 12px); transform: translateX(-50%); text-align: center; white-space: nowrap; pointer-events: none; }
   .cw-l b { display: block; font: 600 19px/1.1 var(--sans); color: #f0f6fc; }
+  .cw-l b.long { font-size: 16px; }
   .cw-l span { display: block; font: 400 15px/1.2 var(--mono); color: #8b949e; }
+  .active .cw-box, .active .cw-tag { animation: cw-in .9s cubic-bezier(.2,.9,.2,1) both calc(var(--i) * 110ms + 150ms); }
+  .active .cw-b { animation: cw-pop .8s cubic-bezier(.2,1.1,.3,1) both calc(var(--i) * 70ms + 300ms); }
+  .active .cw-key span { animation: rise .7s cubic-bezier(.2,.9,.2,1) both calc(var(--i) * 80ms + 500ms); }
+  @keyframes cw-in { from { opacity: 0; translate: 0 30px; scale: .98; } }
+  @keyframes cw-pop { from { opacity: 0; scale: .6; } }
+  @keyframes cw-spin { to { rotate: 360deg; } }
+  @media (prefers-reduced-motion: reduce) { .cw-ring, .active .cw-box, .active .cw-tag, .active .cw-b, .active .cw-key span { animation: none; } .cw-face { transition: none; } }
   `;
 
   // ---------- create ----------
@@ -2708,10 +2993,12 @@
     })();
     const THEME = {};
     const GROUPS = [...new Set(slides.map(s => s.group))];
-    // DEFAULT_THEME < config.themes[g] < skin.band < skin.dark or skin.light (by the band's own light flag) < skin.bands[g]
+    // DEFAULT_THEME < config.themes[g] < skin.band < skin.dark or skin.light (by the band's own light flag) < skin.bands[g],
+    // except the keys a band theme lists in `fixed` (e.g. Brand Grid's pure white, gridless background), which no skin changes
     const resolveTheme = (g, sk = SKINS[skin]) => {
       const base = { ...DEFAULT_THEME, ...config.themes?.[g] };
-      return { ...base, ...sk?.band, ...(base.light ? sk?.light : sk?.dark), ...sk?.bands?.[g], light: base.light };
+      const kept = Object.fromEntries((base.fixed || []).map(k => [k, base[k]]));
+      return { ...base, ...sk?.band, ...(base.light ? sk?.light : sk?.dark), ...sk?.bands?.[g], ...kept, light: base.light };
     };
     const buildThemes = () => GROUPS.forEach(g => (THEME[g] = resolveTheme(g)));
     buildThemes();
@@ -2742,6 +3029,45 @@
       sfx.theme?.(sk.sound || {});
     };
     paintSkin();
+    // Loader: index.html paints #cracktro-loader before any script runs. config.loader false removes it at once;
+    // otherwise { fade, hold, tokens } set its fade-out (ms), the minimum time it shows since navigation (ms) and
+    // --ld-* overrides. Each skin's --ld-* colours (its first band's base, its --ui-accent, then tokens and the
+    // skin's loader field) are saved in localStorage aw-loader, so the next visit's first paint matches the skin.
+    const LOADER = config.loader === false ? false : config.loader || {};
+    const loaderTokens = sk => {
+      const th = resolveTheme(slides[0].group, sk);
+      const accent = { ...config.tokens, ...sk.tokens }["--ui-accent"];
+      return {
+        "--ld-bg": `rgb(${(th.base || DEFAULT_THEME.base).join(",")})`,
+        ...(th.light ? { "--ld-fg": "#1f2328", "--ld-muted": "#59636e", "--ld-track": "#1f232826" } : {}),
+        ...(accent ? { "--ld-accent": String(accent) } : {}),
+        ...LOADER.tokens,
+        ...sk.loader,
+      };
+    };
+    const dismissLoader = () => {
+      const el = document.getElementById("cracktro-loader");
+      if (!el) return;
+      if (LOADER === false) return el.remove();
+      try {
+        const skins = Object.fromEntries((SKIN_NAMES.length ? SKIN_NAMES : [""]).map(n => [n, loaderTokens(SKINS[n] || {})]));
+        const map = JSON.stringify({ default: SKIN_DEFAULT, skins });
+        if (localStorage.getItem("aw-loader") !== map) localStorage.setItem("aw-loader", map);
+      } catch {}
+      const fade = reducedMotion() ? 0 : Math.max(0, LOADER.fade ?? 400);
+      const hold = Math.max(0, (LOADER.hold ?? 0) - performance.now());
+      // Two frames: the stage has painted under the loader before it starts to fade.
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() =>
+          setTimeout(() => {
+            el.style.setProperty("--ld-fade", `${fade}ms`);
+            el.dataset.state = "done";
+            el.setAttribute("aria-busy", "false");
+            setTimeout(() => el.remove(), fade);
+          }, hold)
+        )
+      );
+    };
     const canvas = h("canvas", { class: "bg" });
 
     // Rows follow each group's first appearance, so a slide joins its band wherever its code sits.
@@ -2947,6 +3273,37 @@
     const nextBtn = arrowBtn("Next slide", "⌘/Alt+→", "Meta+ArrowRight Alt+ArrowRight", "M9 5l7 7-7 7", () => next());
     const bandNextBtn = arrowBtn("Next band", "PgDn or Shift+↓", "PageDown Shift+ArrowDown", "M18 5v14M6 6l7 6-7 6", () => band(1));
     const arrows = h("div", { class: "arrows" }, lineStartBtn, bandPrevBtn, prevBtn, nextBtn, bandNextBtn);
+    // In-slide step indicator: a slide's optional steps() returns [done, total], the → presses it consumes from its
+    // start and how many have run, so the presenter sees whether → steps inside the slide or moves to the next one.
+    // Polled once a frame after tick (time-driven slides advance on their own); the DOM changes only when it does.
+    const stp = h("div", { class: "stp", role: "img" });
+    let stpKey = "",
+      stpText = "";
+    const STP_PIPS = 12;
+    function slideSteps() {
+      const s = slides[cur]?.steps?.();
+      const total = s ? Math.max(0, Math.floor(+s[1]) || 0) : 0;
+      return total ? [Math.max(0, Math.min(total, Math.floor(+s[0]) || 0)), total] : null;
+    }
+    function paintSteps() {
+      const s = lobby ? null : slideSteps();
+      const key = s ? `${cur}:${s[0]}/${s[1]}` : "";
+      if (key === stpKey) return;
+      stpKey = key;
+      stp.classList.toggle("on", !!s);
+      stp.classList.toggle("end", !!s && s[0] >= s[1]);
+      stpText = !s ? "" : s[0] >= s[1] ? `Last step shown (${s[1]} of ${s[1]}) · → next slide` : `Step ${s[0]} of ${s[1]} shown · → runs the next step`;
+      if (!s) {
+        stp.replaceChildren();
+        stp.removeAttribute("aria-label");
+      } else {
+        const [done, total] = s;
+        stp.replaceChildren(...(total > STP_PIPS ? [`${done}/${total}`] : Array.from({ length: total }, (_, i) => h("i", { class: i < done ? "d" : "" }))));
+        stp.setAttribute("aria-label", stpText);
+        stp.title = stpText;
+      }
+      if (PRESENTER) paintPresenterSteps(s);
+    }
     // Column button (dock): shown on a column's head and its examples. On the head it is lit with a bouncing
     // arrow and the example count, so the audience knows there is a line below; it steps down the column and,
     // on the last example, turns into an up arrow back to the pattern.
@@ -3614,6 +3971,7 @@
       ccEl,
       progress,
       dots,
+      stp,
       arrows,
       vnb,
       ksb,
@@ -4695,7 +5053,13 @@
         pvBtn("Clear drawings (Esc)", "clear", () => inkClear(true))
       )
     );
-    const pvTop = h("div", { class: "prv-top" }, pvPos, pvTtl, pvSt);
+    const pvStp = h("span", { class: "prv-stp" });
+    const pvTop = h("div", { class: "prv-top" }, pvPos, pvStp, pvTtl, pvSt);
+    function paintPresenterSteps(s) {
+      pvStp.classList.toggle("end", !!s && s[0] >= s[1]);
+      pvStp.replaceChildren(!s ? "" : s[0] >= s[1] ? `· step ${s[1]}/${s[1]} → next slide` : `· step ${s[0]}/${s[1]}`);
+      pvStp.title = stpText;
+    }
     for (const el of [pv, pvTop]) for (const t of ["touchstart", "touchend"]) el.addEventListener(t, e => e.stopPropagation(), { passive: true });
     pvNotes.addEventListener("keydown", e => ["ArrowDown", "ArrowUp", "PageDown", "PageUp", " "].includes(e.key) && e.stopPropagation());
     if (PRESENTER) {
@@ -5406,29 +5770,49 @@
       for (const d of [fz, smp, shr]) if (d.open) d.close();
       // a peer's panel leaves this audience window's kiosk view as it is
       if (kiosk && !peer) setKiosk(false);
-      const { kind, title, file, lines, first, mark = [], note, href } = cfg;
-      const last = first + lines.length - 1,
-        pin = EVIDENCE_PIN.exec(href),
-        range = first === last ? `line ${first}` : `lines ${first}–${last}`;
+      const { kind, title, file, lines, first, mark = [], note, href, outcome, source } = cfg;
+      const span = (a, b) => (a === b ? `line ${a}` : `lines ${a}–${b}`),
+        last = first + lines.length - 1,
+        range = span(first, last),
+        item = EVIDENCE_ITEM[kind],
+        num = item?.[0].exec(href)?.[1];
       const close = h("button", { class: "fz-x", type: "button", "aria-keyshortcuts": "Escape", title: "Close (Esc)", onclick: () => evd.close() }, "Close · Esc");
+      // numbered excerpt lines; marked lines become <mark>; md renders a generated item's body as light Markdown
+      const excerpt = (ls, l0, marks, label, md) =>
+        h(
+          "pre",
+          { class: md ? "evd-code evd-md" : "evd-code", tabIndex: 0, "aria-label": `${label}, ${span(l0, l0 + ls.length - 1)}${marks.length ? `; highlighted: ${marks.join(", ")}` : ""}` },
+          ls.map((text, i) => {
+            const n = l0 + i,
+              on = marks.includes(n);
+            return h(on ? "mark" : "span", { class: "evd-l", "data-line": n }, h("span", { class: "evd-n" }, String(n)), h("span", { class: "evd-m", "aria-hidden": "true" }, on ? "▶" : ""), md ? evdMd(text) : text || " ");
+          })
+        );
+      const pinLink = (src, l0, l1) => {
+        const pin = EVIDENCE_PIN.exec(src);
+        return h("a", { class: "evd-src", href: src, target: "_blank", rel: "noopener noreferrer" }, pin ? `View ${span(l0, l1)} at commit ${pin[1].slice(0, 7)} ↗` : "View the source ↗");
+      };
+      const srcLast = source ? source.first + source.lines.length - 1 : 0;
       evd.replaceChildren(
         h(
           "div",
           { class: "evd-b" },
           h("div", { class: "evd-bar" }, h("p", { class: "evd-k" }, `Evidence · ${EVIDENCE_KINDS[kind]}`), close),
           h("h2", { class: "evd-t", id: "evd-t" }, title),
-          file ? h("p", { class: "evd-f" }, `${file} · ${range}`) : null,
-          h(
-            "pre",
-            { class: "evd-code", tabIndex: 0, "aria-label": `${EVIDENCE_KINDS[kind]}, ${range}${mark.length ? `; highlighted: ${mark.join(", ")}` : ""}` },
-            lines.map((text, i) => {
-              const n = first + i,
-                on = mark.includes(n);
-              return h(on ? "mark" : "span", { class: "evd-l", "data-line": n }, h("span", { class: "evd-n" }, String(n)), h("span", { class: "evd-m", "aria-hidden": "true" }, on ? "▶" : ""), text || " ");
-            })
-          ),
+          file || outcome ? h("p", { class: "evd-f" }, outcome ? h("span", { class: "evd-o" }, `✓ ${outcome}`) : null, file ? `${file} · ${range}` : null) : null,
+          excerpt(lines, first, mark, EVIDENCE_KINDS[kind], !!item),
           note ? h("p", { class: "evd-note" }, note) : null,
-          h("a", { class: "evd-src", href, target: "_blank", rel: "noopener noreferrer" }, pin ? `View ${range} at commit ${pin[1].slice(0, 7)} ↗` : "View the source ↗")
+          item ? h("a", { class: "evd-src", href, target: "_blank", rel: "noopener noreferrer" }, `Open ${item[1]} #${num} ↗`) : pinLink(href, first, last),
+          source
+            ? h(
+                "section",
+                { class: "evd-gen", "aria-label": "Generated by" },
+                h("p", { class: "evd-f" }, `Generated by · ${source.file ? `${source.file} · ` : ""}${span(source.first, srcLast)}`),
+                excerpt(source.lines, source.first, source.mark || [], EVIDENCE_KINDS[source.kind] || "Workflow source", false),
+                source.note ? h("p", { class: "evd-note" }, source.note) : null,
+                pinLink(source.href, source.first, srcLast)
+              )
+            : null
         )
       );
       evdTrigger = trigger;
@@ -6215,14 +6599,7 @@
       shrAsEmbed = shrMode("embed"),
       shrAsPdf = shrMode("pdf"),
       shrAsVideo = shrMode("video"),
-      shrSeg = h(
-        "div",
-        { class: "shr-seg", role: "radiogroup", "aria-label": "Share as" },
-        h("label", {}, shrAsLink, "Link"),
-        h("label", {}, shrAsEmbed, "Embed"),
-        h("label", {}, shrAsPdf, "PDF"),
-        h("label", {}, shrAsVideo, "Video")
-      );
+      shrSeg = h("div", { class: "shr-seg", role: "radiogroup", "aria-label": "Share as" }, h("label", {}, shrAsLink, "Link"), h("label", {}, shrAsEmbed, "Embed"), h("label", {}, shrAsPdf, "PDF"), h("label", {}, shrAsVideo, "Video"));
     const shrTour = h("select", { class: "shr-sel", id: "shr-tour", onchange: () => (pdfOff.clear(), shrPaint()) });
     const shrLink = h("input", { type: "text", class: "shr-in", readOnly: true, "aria-label": "Link to share", onfocus: e => e.target.select() });
     const shrCopyBtn = (field, text) => {
@@ -6316,7 +6693,15 @@
       shrVidOpts = h("div", { class: "shr-g" }, ...(config.sound ? [vidSound.el] : []), vidCc.el, vidVoice.el, ...(MIC_OK ? [vidMic.el] : [])),
       shrMic = h(
         "select",
-        { class: "shr-sel", id: "shr-mic", onchange: () => { try { localStorage.setItem(MIC_KEY, shrMic.value); } catch {} } },
+        {
+          class: "shr-sel",
+          id: "shr-mic",
+          onchange: () => {
+            try {
+              localStorage.setItem(MIC_KEY, shrMic.value);
+            } catch {}
+          },
+        },
         h("option", { value: "" }, "Default microphone")
       ),
       shrMicRow = h("label", { class: "shr-tl", for: "shr-mic" }, "Mic", shrMic),
@@ -6738,7 +7123,8 @@
     // MediaRecorder encodes it as WebM (VP9 or VP8, Opus), else MP4 where WebM can't be recorded. No library, server or extension: the
     // file is written in this browser. While recording, the chrome and pointer hide and every key and click is
     // swallowed; Esc or the browser's Stop sharing ends early and still saves what was filmed. Each slide holds for
-    // one pace after it enters and after each step, the last one more; the deck then returns to the slide it showed.
+    // one pace after it enters and after each step, the last one more, and a timed slide (remaining()) first finishes
+    // its autoplay; the deck then returns to the slide it showed.
     // Its options pick the soundtrack and captions: Sound (band music and effects), Captions (the kiosk news captions,
     // kept on the stage so the crop films them) and Voice (the recorded voice track, captured as tab audio); with
     // captions or voice a slide also holds until its conversation is over (the voice at most VOICE_HOLD_MS).
@@ -6769,10 +7155,7 @@
         if (!ask) return;
         vidMic.input.checked = false;
         shrPaint();
-        pdfSay(
-          e?.name === "NotAllowedError" ? "Microphone blocked: allow it in this site's browser settings to narrate the video." : `No microphone available: ${e?.message || e}`,
-          true
-        );
+        pdfSay(e?.name === "NotAllowedError" ? "Microphone blocked: allow it in this site's browser settings to narrate the video." : `No microphone available: ${e?.message || e}`, true);
       } finally {
         for (const t of probe?.getTracks() || []) t.stop();
       }
@@ -6881,7 +7264,12 @@
           try {
             mic = await navigator.mediaDevices.getUserMedia({ audio: { ...(micId ? { deviceId: { exact: micId } } : {}), echoCancellation: true, noiseSuppression: true } });
           } catch (e) {
-            throw Object.assign(new Error(`Recording cancelled: ${e?.name === "NotAllowedError" ? "the microphone was not allowed" : e?.name === "OverconstrainedError" || e?.name === "NotFoundError" ? "the chosen microphone is not connected" : `the microphone failed (${e?.message || e})`}.`), { name: "VidMic" });
+            throw Object.assign(
+              new Error(
+                `Recording cancelled: ${e?.name === "NotAllowedError" ? "the microphone was not allowed" : e?.name === "OverconstrainedError" || e?.name === "NotFoundError" ? "the chosen microphone is not connected" : `the microphone failed (${e?.message || e})`}.`
+              ),
+              { name: "VidMic" }
+            );
           }
           const tab = stream.getAudioTracks();
           if (tab.length) {
@@ -6934,7 +7322,10 @@
           await reach(n);
           const at = performance.now();
           await wait(VID_IN_MS + STEP);
-          for (let k = 0; k < 60 && !run.stop && slides[cur].onNext?.(); k++) {
+          for (let k = 0; k < 60 && !run.stop; k++) {
+            // a timed slide (Brand Grid) reports how long its autoplay still runs: let it finish rather than skip it
+            for (let r; !run.stop && (r = slides[cur].remaining?.() || 0) > 0;) await wait(Math.min(r, 1000));
+            if (run.stop || !slides[cur].onNext?.()) break;
             sfx.touch?.();
             sfx.step?.(1);
             await wait(STEP);
@@ -7166,7 +7557,8 @@
     // ---------- embed ----------
     // An embed link (?slide=<id>&embed=1; the share dialog writes the iframe code) shows one slide as an illustration:
     // no chrome, no sound service, no keys, touches, clicks or hash changes. Like kiosk mode it plays on its own: the
-    // slide's steps (onNext) run every quarter kiosk interval; after the last step (or for a slide without steps) the
+    // slide's steps (onNext) run every quarter kiosk interval, each once a timed slide's remaining() autoplay is over;
+    // after the last step (or for a slide without steps) the
     // slide holds, then replays from its entrance. Scrolling back into view replays it; out of view, the timer stops.
     function embedPlay() {
       const STEP_MS = Math.max(500, KIOSK_MS / 4),
@@ -7178,6 +7570,8 @@
         t = setTimeout(fn, ms);
       };
       const step = () => {
+        const r = slides[cur].remaining?.() || 0;
+        if (r > 0) return arm(r, step);
         if (slides[cur].onNext?.()) return arm(STEP_MS, step);
         arm(HOLD_MS, () => {
           replayEntrance();
@@ -7302,9 +7696,10 @@
     // V (or the voice button in the kiosk dock) reads each slide's caption lines aloud. A recorded voice track comes
     // first: config.voice (voice/index.js, generated by .github/skills/cracktro/tts/voice.mjs) maps each slide id to
     // [caption hash, duration s] of its same-origin file <base><id>.webm (base "voice/"); the file plays only while the
-    // FNV-1a hash of the slide's live caption lines matches, so edited captions never play stale audio. Otherwise
-    // (no track, no captions, stale or failed file, no WebM/Opus) the browser's native speech synthesis reads them
-    // (no network: only voices with localService are used, never the unspecified browser default, so a browser with
+    // FNV-1a hash of the slide's live caption lines matches, so edited captions never play stale audio. Without
+    // captions.js (a bare static server or file://) nothing can be checked, so the file plays as generated from the
+    // same slides.md. Otherwise (no track, stale or failed file, no WebM/Opus) the browser's native speech synthesis
+    // reads them (no network: only voices with localService are used, never the unspecified browser default, so a browser with
     // no local voice, or one still loading its list, stays silent), alternating two voices (or two pitches) for the
     // two speakers.
     // With neither the button stays disabled and V does nothing. Voice starts kiosk mode if needed, ends with
@@ -7354,7 +7749,9 @@
         rec = REC && VT.slides[id],
         lines = CAP.scripts?.[id],
         base = typeof VT?.base === "string" && /^[\w./-]*$/.test(VT.base) ? VT.base : "voice/";
-      if (!Array.isArray(rec) || !Array.isArray(lines) || rec[0] !== voiceHash(lines.map(String)) || !/^[\w-]+$/.test(id)) return null;
+      if (!Array.isArray(rec) || !/^[\w-]+$/.test(id)) return null;
+      // unverified (no captions.js): still the recorded voice, never the robotic "Now showing" fallback
+      if (Array.isArray(lines) && rec[0] !== voiceHash(lines.map(String))) return null;
       return `${base}${id}.webm`;
     };
     // The voice clip check that voiceClip runs, without playing anything or needing an audio-capable browser.
@@ -7389,7 +7786,8 @@
       a.onerror = fail;
       a.src = src;
       const p = a.play();
-      if (p?.catch) p.catch(fail);
+      // an interrupted load (AbortError) is transient: start the same file once more before speech synthesis takes over
+      if (p?.catch) p.catch(e => (e?.name === "AbortError" && vc === s && !s.done ? a.play()?.catch?.(fail) : fail()));
     }
     const voiceStop = () => {
       TTS?.cancel();
@@ -7503,13 +7901,14 @@
         th = THEME[cs.group],
         target = th.pal.map(hex),
         bgt = bgOf(th);
-      // light <-> dark swaps the base quickly so text never sits on the wrong background for long
-      const SNAP = REDUCED || pdfBusy;
+      // light <-> dark swaps the base quickly so text never sits on the wrong background for long; a band with a fixed
+      // base (Brand Grid's pure white) snaps to it, so its letterbox is never a shade off while the slide enters
+      const SNAP = REDUCED || pdfBusy || !!th.fixed?.includes("base");
       bgv = SNAP ? bgt : bgv.map((v, i) => v + (bgt[i] - v) * (i < 3 && Math.abs(bgt[0] - bgv[0]) > 90 ? 0.07 : 0.04));
       colors = SNAP ? target : colors.map((c, i) => c.map((v, k) => v + (target[i][k] - v) * 0.03));
 
       ctx.globalCompositeOperation = "source-over";
-      ctx.fillStyle = `rgb(${bgv[0] | 0},${bgv[1] | 0},${bgv[2] | 0})`;
+      ctx.fillStyle = `rgb(${Math.round(bgv[0])},${Math.round(bgv[1])},${Math.round(bgv[2])})`; // rounded: the asymptotic ease never floors short of the target
       ctx.fillRect(0, 0, cw, ch);
       ctx.globalCompositeOperation = "lighter";
       const R = Math.max(cw, ch) * 0.55;
@@ -7611,6 +8010,7 @@
 
       if (capOn) capFrame();
       if (!lobby && !parked() && !evdOpen() && !pdfStill) slides[cur]?.tick?.(t - clockOff);
+      paintSteps();
       if (PRESENTER) pvTick();
       requestAnimationFrame(frame);
     }
@@ -7619,6 +8019,7 @@
     if (EMBED) embedPlay();
     post({ t: "hello" }, true);
     requestAnimationFrame(frame);
+    dismissLoader();
     // tour(name) starts a config.tours entry at its first slide; tour(null) shows every slide again
     const tour = name => {
       const v = name == null ? null : viewFrom({ tour: name });
@@ -7654,6 +8055,12 @@
       current: () => cur,
       tour,
       tours: () => Object.keys(TOURS),
+      // read-only: a tour's slide ids in deck order (agents export tours for story/check.mjs --tours)
+      tourSlides: name => {
+        const set = viewFrom({ tour: name })?.set;
+        if (!set) throw new Error(`CracktroDeck: unknown or empty tour "${name}"`);
+        return [...set].sort((a, b) => a - b).map(i => slides[i].id || "");
+      },
       skin: skinApi,
       skins: () => [...SKIN_NAMES],
       font,

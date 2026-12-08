@@ -229,6 +229,83 @@
     .asp-readme li.last { color: #f0f6fc; font-weight: 600; }
     .asp-count { display: flex; gap: 24px; align-items: baseline; font: 700 30px/1 var(--mono); color: var(--ac); }
     .asp-count span { font: 400 26px/1.3 var(--sans); color: #9198a1; }
+    /* week(): the protagonist kicker, Ducky plus a Mon-Fri ribbon whose rail grows to today on entry */
+    .asp-week { display: inline-flex; align-items: center; gap: 18px; font: 500 22px/1 var(--mono); letter-spacing: .04em; color: #9198a1; text-transform: none; }
+    .asp-week > img { width: 52px; height: 52px; border-radius: 50%; box-shadow: 0 0 0 3px var(--ac2), 0 0 22px -4px var(--ac); }
+    .asp-week > b { font: 600 24px/1 var(--sans); color: #f0f6fc; letter-spacing: 0; }
+    .asp-week .days { position: relative; display: flex; gap: 10px; padding: 0 4px; }
+    .asp-week .days > span { position: relative; z-index: 1; padding: 6px 12px; border-radius: 999px; border: 1px solid #30363d; background: #0d1117; color: #6e7681; font-size: 19px; }
+    .asp-week .days > span.past { color: #c9d1d9; border-color: color-mix(in srgb, var(--ac) 35%, #30363d); background: color-mix(in srgb, var(--ac3) 80%, #0d1117); }
+    .asp-week .days > span.now { color: #0d1117; background: var(--ac); border-color: var(--ac); font-weight: 700; animation: asp-now 2.4s ease-in-out infinite; }
+    .asp-week .rail { position: absolute; left: 34px; top: 50%; height: 3px; border-radius: 2px; background: var(--ac2); width: calc(var(--d) * 70px); transform-origin: left; }
+    .slide.asp.active .asp-week .rail { animation: asp-rail 1.1s cubic-bezier(.2,.8,.2,1) both .35s; }
+    .asp-week .time { color: var(--ac); font-weight: 600; }
+    @keyframes asp-rail { from { transform: scaleX(0); } }
+    @keyframes asp-now { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--ac) 25%, transparent); } }
+    @media (prefers-reduced-motion: reduce) { .asp-week .days > span.now, .slide.asp.active .asp-week .rail { animation: none; } }
+
+    /* flowScene: cards rise and light, wires draw then march, a token flies, captions type on */
+    .asp-af { display: grid; gap: 18px; align-content: start; min-height: 0; }
+    .asp-af svg.af { width: 100%; height: auto; overflow: visible; }
+    .af-n .in { opacity: 0; transform: translateY(22px) scale(.96); transform-box: fill-box; transform-origin: center; transition: opacity .55s ease, transform .7s cubic-bezier(.2,.9,.2,1); }
+    .af-n.show .in { opacity: 1; transform: none; }
+    .af-n .card { fill: #0d1117eb; stroke: #30363d; stroke-width: 2; transition: stroke .45s, fill .45s, filter .45s; }
+    .af-n.on .card { stroke: var(--ac); fill: #161b22; filter: drop-shadow(0 0 26px color-mix(in srgb, var(--ac2) 75%, transparent)); }
+    .af-n.bad .card { stroke: #f85149; filter: drop-shadow(0 0 26px #f8514999); }
+    .af-n.ok .card { stroke: #3fb950; filter: drop-shadow(0 0 26px #3fb95099); }
+    .af-n.on.ok .card, .af-n.on.bad .card { fill: #161b22; }
+    .af-n .tile { fill: #f0f6fc0f; stroke: #ffffff14; }
+    .af-n .ttl { fill: #f0f6fc; font: 700 32px var(--sans); }
+    .af-n .sub { fill: #8b949e; font: 400 20px var(--mono); }
+    .af-n .ln { fill: #c9d1d9; font: 400 21px var(--mono); white-space: pre; }
+    .af-n .ln.k { fill: var(--ac); }
+    .af-n .ln.hit { fill: #ffa657; }
+    .af-n .ln.err { fill: #ff7b72; font-weight: 600; }
+    .af-n .ln.ok { fill: #7ee787; }
+    .af-n .ln.dim { fill: #6e7681; }
+    .af-e path { fill: none; }
+    .af-e .track { stroke: #30363d; stroke-width: 2; stroke-dasharray: 4 10; }
+    .af-e .ink { stroke: var(--ac); stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; filter: drop-shadow(0 0 6px var(--ac2)); transition: opacity .5s; }
+    .af-e .march { stroke: var(--ac); stroke-width: 3.5; stroke-dasharray: 12 14; opacity: 0; transition: opacity .5s; }
+    .af-e.drawn .ink { opacity: .3; }
+    .af-e.drawn .march { opacity: 1; animation: af-march 1.1s linear infinite; }
+    .af-e .af-dot { opacity: 0; }
+    .af-e.live .af-dot { opacity: 1; }
+    .af-dot circle { fill: #fff; filter: drop-shadow(0 0 6px var(--ac)) drop-shadow(0 0 14px var(--ac)); }
+    .af-dot text { fill: var(--ac); font: 600 20px var(--mono); text-anchor: middle; paint-order: stroke; stroke: #0d1117; stroke-width: 6px; }
+    .af-l { fill: #c9d1d9; font: 500 22px var(--sans); opacity: 0; transition: opacity .5s; paint-order: stroke; stroke: #0d1117; stroke-width: 6px; }
+    .af-e.drawn .af-l { opacity: 1; }
+    .af [data-sel] { opacity: 0; transition: opacity .5s, transform .6s cubic-bezier(.2,.9,.2,1); transform-box: fill-box; transform-origin: center; transform: scale(.9); }
+    .af [data-sel].on { opacity: 1; transform: none; }
+    .af-cap { margin: 0; min-height: 1.45em; text-align: center; font: 500 30px/1.45 var(--sans); color: #e6edf3; }
+    /* #next-monday: old README strikes through line by line; the new one types in */
+    .asp-bk { display: grid; grid-template-columns: 1.25fr 1fr; gap: 40px; align-items: start; }
+    .bk-old ol { grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(7, auto); column-gap: 24px; }
+    .bk-old, .bk-new { border-radius: 20px; background: #0d1117ee; border: 1px solid #30363d; padding: 24px 32px; display: grid; gap: 14px; }
+    .bk-new.on { border-color: var(--ac); box-shadow: 0 0 0 1px var(--ac), 0 0 44px -10px var(--ac2); }
+    .bk-th { font: 500 20px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #8b949e; }
+    .asp-bk ol { margin: 0; padding: 0; display: grid; gap: 6px; counter-reset: bk; }
+    .asp-bk li { list-style: none; counter-increment: bk; display: grid; grid-template-columns: 44px 1fr; column-gap: 8px; }
+    .asp-bk li::before { content: counter(bk) "."; font: 500 20px/1.5 var(--mono); color: #ffa657; text-align: right; }
+    .bk-old li { font: 400 20px/1.45 var(--sans); color: #c9d1d9; text-decoration: line-through 2px transparent; transition: color .35s ease calc(var(--i) * 90ms), text-decoration-color .35s ease calc(var(--i) * 90ms), opacity .35s ease calc(var(--i) * 90ms); }
+    .asp:not([data-step="0"]) .bk-old li { color: #6e7681; text-decoration-color: #f85149; opacity: .7; }
+    .bk-new li { gap: 6px; font: 600 30px/1.4 var(--sans); color: #f0f6fc; }
+    .bk-new li::before { color: var(--ac); font-size: 26px; }
+    .bk-new li code { grid-column: 2; justify-self: start; font: 400 23px/1.4 var(--mono); color: var(--ac); white-space: nowrap; overflow: hidden; width: 0; }
+    .bk-new.on li code { animation: bk-type calc(var(--n) * 40ms) steps(var(--n)) forwards calc(var(--i) * 700ms + 300ms); }
+    @keyframes bk-type { to { width: calc(var(--n) * 1ch); } }
+    .bk-clock { font: 700 34px/1.2 var(--mono); color: var(--ac); }
+    .bk-clock.old { color: #ffa657; transition: color .4s, opacity .4s; text-decoration: line-through 3px transparent; }
+    .asp:not([data-step="0"]) .bk-clock.old { color: #6e7681; text-decoration-color: #f85149; }
+    @media (prefers-reduced-motion: reduce) { .bk-old li { transition: none; } .bk-new.on li code { animation: none; width: auto; } }
+    .af-n.ghost.show .in { opacity: .38; }
+    .af-n.ghost .card { stroke-dasharray: 8 8; }
+    .af-sum { fill: color-mix(in srgb, var(--ac3) 85%, #0d1117); stroke: var(--ac); stroke-width: 2; filter: drop-shadow(0 0 20px color-mix(in srgb, var(--ac2) 60%, transparent)); }
+    .af-sumt { fill: #f0f6fc; font: 600 26px var(--mono); text-anchor: middle; }
+    .af-cap.typing::after { content: "▍"; color: var(--ac); animation: af-caret .7s steps(1) infinite; }
+    @keyframes af-march { to { stroke-dashoffset: -26; } }
+    @keyframes af-caret { 50% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .af-n .in, .af-e .ink { transition: none; } .af-e.drawn .march { animation: none; } }
 
     /* ports scattered across files */
     .asp-grid4 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
@@ -347,6 +424,11 @@
     .asp-tl-row > b { font: 500 30px/1 var(--mono); color: #f0f6fc; }
     .asp-tl-track { position: relative; height: 54px; border-radius: 12px; background: #151b23; overflow: hidden; }
     .asp-tl-track i { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; padding: 0 16px; font: 500 20px/1 var(--mono); font-style: normal; white-space: nowrap; border-radius: 12px; }
+    /* bars wipe in left to right, each delayed by where it starts on the time axis */
+    .asp-tl-track i { clip-path: inset(0 100% 0 0); }
+    .asp-tl-track.on i { animation: asp-wipe .55s cubic-bezier(.3,.7,.3,1) both calc(var(--l) * 16ms + 150ms); }
+    @keyframes asp-wipe { to { clip-path: inset(0 0 0 0); } }
+    @media (prefers-reduced-motion: reduce) { .asp-tl-track i { clip-path: none; } .asp-tl-track.on i { animation: none; } }
     .asp-tl-track i.wait { background: repeating-linear-gradient(45deg, #30363d 0 10px, #21262d 10px 20px); color: #9198a1; }
     .asp-tl-track i.boot { background: color-mix(in srgb, var(--ac) 30%, #151b23); color: #f0f6fc; }
     .asp-tl-track i.up { background: var(--ac2); color: #0d1117; }
@@ -726,7 +808,7 @@
     // A left-to-right connector: marching dashes and an open chevron (.asp-flow CSS animates the dashes).
     const flowArrow = () =>
       html("div", { class: "asp-arrow", "aria-hidden": "true" }, `<svg class="asp-flow" viewBox="0 0 120 40"><path class="dash" d="M6 20 H108"/><path class="head" d="M102 13 L110 20 L102 27"/></svg>`);
-    const steps = (el, n) => {
+    const steps = (el, n, fx) => {
       let i = 0;
       const paint = () => {
         el.dataset.step = String(i);
@@ -735,28 +817,150 @@
         el.querySelectorAll("[data-spot]").forEach(x => x.classList.toggle("asp-lift", x.getAttribute("data-spot").split(" ").includes(String(i))));
       };
       paint();
+      // fx (a flowScene): plays beat i when a step arrives going forward, snaps to its end going back.
       return {
+        // [done, total] for the runtime's in-slide step indicator; slides without steps show none.
+        ...(n ? { steps: () => [i, n] } : {}),
+        ...(fx ? { tick: fx.tick } : {}),
         enter(dir) {
           i = dir < 0 ? n : 0;
           paint();
+          fx?.go(i, dir >= 0);
         },
         onNext() {
           if (i >= n) return false;
           i++;
           paint();
+          fx?.go(i, true);
           return true;
         },
         onPrev() {
           if (i <= 0) return false;
           i--;
           paint();
+          fx?.go(i, false);
           return true;
         },
       };
     };
     // Always wire steps so data-at=0 content (code lines on step-less slides) is lit, not left dimmed.
-    const slide = (id, group, notes, el, n = 0) => (highlight(el), out.push({ id, group, notes, el, ...steps(el, n) }));
+    const slide = (id, group, notes, el, n = 0, fx) => (highlight(el), out.push({ id, group, notes, el, ...steps(el, n, fx) }));
     const section = (group, ...kids) => h("section", { class: `slide asp ${group}` }, ...kids);
+    // The protagonist: Ducky, the new teammate whose first week the toil band follows and later slides call back to.
+    // week(d, time) is a kicker: avatar, a Mon-Fri ribbon filled up to day d (0 = Monday) and the time of the scene.
+    const DUCKY = "assets/avatars/ducky.jpg";
+    const AGENT_MARK = "data:image/svg+xml," + encodeURIComponent(CracktroDeck.aw.iconSvg("copilot", "#f0f6fc").replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"'));
+    const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+    const week = (d, time, label = "Ducky's first week") =>
+      h(
+        "span",
+        { class: "asp-week", style: { "--d": d } },
+        h("img", { src: DUCKY, alt: "Ducky, the new teammate" }),
+        h("b", {}, label),
+        h("span", { class: "days" }, h("i", { class: "rail" }), ...DAYS.map((n, i) => h("span", { class: i < d ? "past" : i === d ? "now" : "" }, n))),
+        h("span", { class: "time" }, time)
+      );
+
+    // flowScene: a gh-aw style flow in SVG. Cards rise in, wires draw themselves while a token flies along them
+    // (optionally carrying a label), the target card lights up and its lines type on, and a caption types under it.
+    // beats[k] plays when the slide reaches step k; earlier beats show finished, so stepping back never replays.
+    //   nodes: { id: { x, y, w, h, logo?, title, sub?, lines?: (text | [text, cls])[] } }   x, y = top left
+    //   edges: { id: { d, label?, lx?, ly?, anchor?, token? } }
+    //   beats: [{ cap?, do: [[verb, id, atMs, durMs?]] }] with verbs show, wire, light, type, bad, ok, on (a CSS selector)
+    let flowSeq = 0;
+    const flowScene = ({ vw, vh, label, nodes, edges = {}, beats, extra = "", cls = "" }) => {
+      const esc = CracktroDeck.aw.esc;
+      const uid = "af" + flowSeq++;
+      let g = `<defs><marker id="${uid}A" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill: var(--ac)"/></marker></defs>`;
+      for (const [id, e] of Object.entries(edges))
+        g +=
+          `<g class="af-e" data-e="${id}"><path class="track" d="${e.d}"/><path class="ink" pathLength="1" d="${e.d}"/><path class="march" d="${e.d}" marker-end="url(#${uid}A)"/>` +
+          (e.label ? `<text class="af-l" x="${e.lx}" y="${e.ly}" text-anchor="${e.anchor || "middle"}">${[].concat(e.label).map((l, k) => `<tspan x="${e.lx}" dy="${k ? 26 : 0}">${esc(l)}</tspan>`).join("")}</text>` : "") +
+          `<g class="af-dot"><circle r="10"/>${e.token ? `<text y="-20">${esc(e.token)}</text>` : ""}</g></g>`;
+      for (const [id, nd] of Object.entries(nodes)) {
+        const tx = nd.logo ? 96 : 30;
+        g +=
+          `<g class="af-n${nd.cls ? " " + nd.cls : ""}" data-n="${id}" transform="translate(${nd.x} ${nd.y})"><g class="in">` +
+          `<rect class="card" width="${nd.w}" height="${nd.h}" rx="22"/>` +
+          (nd.logo ? `<rect class="tile" x="22" y="20" width="58" height="58" rx="15"/><image href="${nd.logo}" x="31" y="29" width="40" height="40"/>` : "") +
+          `<text class="ttl" x="${tx}" y="${nd.sub ? 50 : 60}">${esc(nd.title)}</text>` +
+          (nd.sub ? `<text class="sub" x="${tx}" y="80">${esc(nd.sub)}</text>` : "") +
+          (nd.lines || []).map((l, k) => { const [t, c] = [].concat(l); return `<text class="ln${c ? " " + c : ""}" x="${nd.lx ?? 30}" y="${(nd.ly ?? 130) + k * (nd.lh ?? 36)}" data-t="${esc(t)}"></text>`; }).join("") +
+          `</g></g>`;
+      }
+      const svg = CracktroDeck.aw.svg({ cls: "af " + cls, viewBox: `0 0 ${vw} ${vh}`, label }, g + extra);
+      const cap = h("p", { class: "af-cap" });
+      const el = h("div", { class: "asp-af" }, svg, cap);
+      const N = Object.fromEntries([...svg.querySelectorAll(".af-n")].map(x => [x.dataset.n, x]));
+      const E = Object.fromEntries([...svg.querySelectorAll(".af-e")].map(x => [x.dataset.e, { g: x, ink: x.querySelector(".ink"), dot: x.querySelector(".af-dot"), len: 0 }]));
+      const full = id => [...N[id].querySelectorAll(".ln")].map(t => t.getAttribute("data-t"));
+      let step = 0, t0 = 0;
+      const clamp = u => Math.max(0, Math.min(1, u));
+      const render = () => {
+        const now = CracktroDeck.reducedMotion() ? Infinity : CracktroDeck.now();
+        const st = Object.fromEntries(Object.keys(N).map(id => [id, { show: 0, on: 0, bad: 0, ok: 0, lines: [] }]));
+        const wp = Object.fromEntries(Object.keys(E).map(id => [id, 0]));
+        const sel = new Set();
+        let capText = "", capChars = 0;
+        beats.forEach((b, k) => {
+          if (k > step) return;
+          const e = k < step ? Infinity : now - t0;
+          if (b.cap) (capText = b.cap), (capChars = Math.floor(Math.max(0, e - (b.capAt ?? 250)) / 22));
+          for (const [verb, id, at = 0, dur = 900, range] of b.do) {
+            if (e < at) continue;
+            const s = st[id];
+            if (verb === "wire") wp[id] = Math.max(wp[id], clamp((e - at) / dur));
+            else if (verb === "on") sel.add(id);
+            else if (verb === "type") {
+              // Types lines range[0]..range[1]-1 (default all) in order at ~55 characters a second.
+              const lines = full(id), [a, z] = range || [0, lines.length];
+              let left = Math.floor((e - at) * 0.055);
+              s.show = 1;
+              for (let k = a; k < z; k++) (s.lines[k] = Math.max(s.lines[k] || 0, Math.min(lines[k].length, left))), (left -= lines[k].length + 4);
+            } else if (verb === "dim") s.on = 0;
+            else (s.show = 1), (s[verb === "light" ? "on" : verb] = 1);
+          }
+        });
+        for (const [id, s] of Object.entries(st)) {
+          const n = N[id];
+          n.classList.toggle("show", !!(s.show || s.on || s.bad || s.ok));
+          n.classList.toggle("on", !!s.on);
+          n.classList.toggle("bad", !!s.bad);
+          n.classList.toggle("ok", !!s.ok);
+          const lines = full(id);
+          n.querySelectorAll(".ln").forEach((t, k) => {
+            const txt = lines[k].slice(0, s.lines[k] || 0);
+            if (t.textContent !== txt) t.textContent = txt;
+          });
+        }
+        for (const [id, p] of Object.entries(wp)) {
+          const w = E[id];
+          w.ink.style.strokeDashoffset = String(1 - p);
+          w.g.classList.toggle("drawn", p >= 1);
+          w.g.classList.toggle("live", p > 0 && p < 1);
+          if (p > 0 && p < 1) {
+            w.len ||= w.ink.getTotalLength();
+            const pt = w.ink.getPointAtLength(w.len * CracktroDeck.aw.ease(p));
+            w.dot.setAttribute("transform", `translate(${pt.x} ${pt.y})`);
+          }
+        }
+        svg.querySelectorAll("[data-sel]").forEach(x => x.classList.toggle("on", sel.has(x.dataset.sel)));
+        const shown = capText.slice(0, capChars);
+        if (cap.textContent !== shown) cap.textContent = shown;
+        cap.classList.toggle("typing", shown.length < capText.length);
+      };
+      return {
+        el,
+        svg,
+        go(i, play) {
+          step = i;
+          t0 = play ? CracktroDeck.now() : -1e9;
+          render();
+        },
+        tick: render,
+        full,
+      };
+    };
 
     // ---------- slides ----------
 
@@ -804,7 +1008,7 @@
       const spots = { 9: "3", 4: "4", 6: "5" };
       const el = section(
         "toil",
-        head("The toil · Monday 9:00", ["Day one ends at ", em("step 14")], "A new teammate clones the repo after standup. By lunch they're asking in chat why nothing loads."),
+        head(week(0, "Monday 9:00"), ["Day one ends at ", em("step 14")], "Ducky joined the team this morning and cloned the repo after standup. By lunch, they're asking in chat why nothing loads."),
         h(
           "div",
           { class: "asp-body" },
@@ -842,7 +1046,7 @@
       ];
       const el = section(
         "toil sym",
-        head("The toil · Monday 14:00", ["Then come ", em("the errors")], "Each of these can eat an afternoon before anyone writes a line of code."),
+        head(week(0, "Monday 14:00"), ["Then come ", em("the errors")], "Each of these can eat an afternoon before anyone writes a line of code."),
         h("div", { class: "asp-errs asp-spotlit" }, errs.map(([msg, why, spot]) => h("div", { class: "asp-err", ...(spot ? { "data-spot": spot } : {}) }, code(msg), h("span", {}, why)))),
         at(4, h("p", { class: "asp-note" }, "Every one is ", h("b", {}, "wiring, ordering or environment"), ". Your code is fine. The setup around it is the toil."))
       );
@@ -859,7 +1063,7 @@
     {
       const el = section(
         "toil sym",
-        head("The toil · Tuesday 9:00", ["One port lives in ", em("four files")], "Someone moves Postgres to 5433 to run two branches side by side. Two of the four copies never hear about it."),
+        head(week(1, "Tuesday 9:00"), ["One port lives in ", em("four files")], "Someone moves Postgres to 5433 to run two branches side by side. Two of the four copies never hear about it."),
         h(
           "div",
           { class: "asp-grid4" },
@@ -889,7 +1093,7 @@
       ];
       const el = section(
         "toil sym",
-        head("The toil · Wednesday 16:00", ["The bug is in ", em("one of five terminals")], "A checkout fails in the demo. The answer is in a window you haven't looked at yet."),
+        head(week(2, "Wednesday 16:00"), ["The bug is in ", em("one of five terminals")], "Order 8812 fails at checkout in Ducky's first demo. The answer is in a window nobody has looked at yet."),
         h(
           "div",
           { class: "asp-panes" },
@@ -912,7 +1116,7 @@
     {
       const el = section(
         "toil sym",
-        head("The toil · Friday 11:00", ["Three files describe ", em("one app")], "The new teammate asks which Redis we run. Compose says 7, the README says 6, and the start script just sleeps."),
+        head(week(4, "Friday 11:00"), ["Three files describe ", em("one app")], "Ducky asks which Redis we run. Compose says 7, the README says 6, and the start script just sleeps."),
         h(
           "div",
           { class: "asp-cols three" },
@@ -1034,60 +1238,45 @@
         h("h3", {}, name, h("small", {}, sub))
       );    // WithReference writes the config: names become connection strings and URLs
     {
-      let wire;
-      const el = section(
-        "model",
-        head("One AppHost · references", [em("WithReference"), " writes the config for you"], "Each reference becomes environment variables in the process that needs them."),
-        wire = h(
-          "div",
-          { class: "asp-wire wide asp-curve" },
-          h("div", { class: "asp-node" }, nodeHead("cache", "Redis container", "redis", true)),
-          h("div"),
-          h(
-            "div",
-            { class: "asp-node" },
-            nodeHead("api", "Node.js app", "nodedotjs"),
-            at(1, html("div", { class: "asp-env" }, `<span><b>ConnectionStrings__cache</b>=localhost:6379</span><span><b>CACHE_URI</b>=redis://localhost:6379</span>`)),
-            at(2, html("div", { class: "asp-env" }, `<span><b>PORT</b>=<i>assigned at run</i></span>`))
-          ),
-          h("div"),
-          h(
-            "div",
-            { class: "asp-node" },
-            nodeHead("frontend", "Vite app", "vite"),
-            at(3, html("div", { class: "asp-env" }, `<span><b>API_HTTP</b>=http://localhost:5380</span>`))
-          )
-        ),
-        at(3, h("p", { class: "asp-note" }, "Ports are allocated when the app starts, so ", h("b", {}, "two checkouts can run side by side"), " without editing a file."))
-      );
-      // Straight dashed wires from the vertical centre of each node's right edge to the next node's left edge
-      // (the row centres its nodes, so the centres line up). Offsets are in unscaled stage pixels, so the paths
-      // stay right at any window size.
-      const layer = html("div", { class: "asp-curve-wires", "aria-hidden": "true" }, `<svg class="asp-flow"></svg>`);
-      const svg = layer.firstChild;
-      wire.append(layer);
-      const drawWires = () => {
-        const nodes = [...wire.querySelectorAll(".asp-node")];
-        const mid = n => n.offsetTop + n.offsetHeight / 2;
-        svg.setAttribute("viewBox", `0 0 ${wire.offsetWidth} ${wire.offsetHeight}`);
-        svg.innerHTML = nodes.slice(1).map((b, i) => {
-          const a = nodes[i], x1 = a.offsetLeft + a.offsetWidth, x2 = b.offsetLeft, y1 = mid(a), y2 = mid(b);
-          return `<path class="dash" d="M${x1} ${y1} L${x2} ${y2}"/>`;
-        }).join("");
-      };
-      new ResizeObserver(drawWires).observe(wire);
+      // A flow scene: the AppHost declares three resources; each reference then flies to the process that needs it
+      // and types itself in as environment variables. Ports match the dashboard slide's synthetic endpoints.
+      const fx = flowScene({
+        vw: 1640,
+        vh: 560,
+        label: "The AppHost declares a Redis cache, a Node.js API and a Vite frontend. WithReference sends the cache's connection to the API as environment variables, the API receives its PORT at run time, and the frontend receives the API's URL as API_HTTP.",
+        nodes: {
+          host: { x: 0, y: 200, w: 330, h: 150, logo: ASPIRE_LOGO, title: "AppHost", sub: "apphost.mts" },
+          cache: { x: 420, y: 0, w: 470, h: 110, logo: logoUri("redis"), title: "cache", sub: "Redis container" },
+          api: { x: 420, y: 250, w: 600, h: 260, logo: logoUri("nodedotjs"), title: "api", sub: "Node.js app · env", lines: [["ConnectionStrings__cache=localhost:61204", "k"], ["CACHE_URI=redis://localhost:61204", "k"], ["PORT=61207", "ok"]] },
+          web: { x: 1100, y: 250, w: 540, h: 190, logo: logoUri("vite"), title: "frontend", sub: "Vite app · env", lines: [["API_HTTP=http://localhost:61207", "k"]] },
+        },
+        edges: {
+          decl: { d: "M330 275 C376 275 376 55 420 55" },
+          ref: { d: "M655 110 V250", token: "withReference(cache)", label: "connection", lx: 676, ly: 190, anchor: "start" },
+          port: { d: "M330 300 C376 300 376 470 420 470", token: "PORT", label: "assigned at run", lx: 300, ly: 470, anchor: "end" },
+          api: { d: "M1020 345 H1100", token: "API_HTTP" },
+        },
+        beats: [
+          { cap: "Three resources in the AppHost. Not one port is written down.", do: [["show", "host", 0], ["wire", "decl", 300, 700], ["show", "cache", 700], ["show", "api", 900], ["show", "web", 1100]] },
+          { cap: "withReference(cache): the connection flies to the API as environment variables.", do: [["light", "cache", 0], ["wire", "ref", 200, 1100], ["light", "api", 1200], ["type", "api", 1300, 0, [0, 2]]] },
+          { cap: "The API's own port is picked when the app starts, and handed to it as PORT.", do: [["dim", "cache", 0], ["light", "host", 0], ["wire", "port", 200, 1000], ["light", "api", 1100], ["type", "api", 1200, 0, [2, 3]]] },
+          { cap: "Remember Tuesday's port in four files? Now it lives in none of them.", do: [["dim", "host", 0], ["dim", "api", 0], ["wire", "api", 200, 800], ["light", "web", 1000], ["type", "web", 1100]] },
+        ],
+      });
+      const el = section("model", head("One AppHost · references", [em("WithReference"), " writes the config for you"], "Each reference becomes environment variables in the process that needs it."), fx.el);
       slide(
         "with-reference",
         "model",
-        "What: WithReference turns a dependency into environment variables: a connection string and URI for Redis, an endpoint URL for the API. WithHttpEndpoint tells the API which variable holds its port.\nWhy: This is where hardcoded ports go away. Each service reads its config from the environment, and Aspire fills it in at run time.\nWhen: Reveal the cache variables, then PORT, then the frontend. Land on the closing line about two checkouts side by side. Port values are illustrative.",
+        "What: A flow scene. The AppHost declares the cache, the API and the frontend. WithReference(cache) sends the Redis connection to the API as ConnectionStrings__cache and CACHE_URI; WithHttpEndpoint hands the API its PORT at run time; the frontend's reference to the API arrives as API_HTTP.\nWhy: This is the callback to Tuesday's port 5432 copied into four files. Each service reads its config from the environment and Aspire fills it in, so two checkouts can run side by side without editing a file.\nWhen: One click per reference: watch the token fly, then the variables type in. Land on the Tuesday callback. Port values are illustrative and match the dashboard slide.",
         el,
-        3
+        3,
+        fx
       );
     }
 
     // WaitFor ends the startup race: dependencies start in order, gated on health
     {
-      const track = (n, parts) => at(n, h("div", { class: "asp-tl-track" }, parts.map(([cls, from, to, label]) => h("i", { class: cls, style: { left: `${from}%`, width: `${to - from}%` } }, label))));
+      const track = (n, parts) => at(n, h("div", { class: "asp-tl-track" }, parts.map(([cls, from, to, label]) => h("i", { class: cls, style: { left: `${from}%`, width: `${to - from}%`, "--l": from } }, label))));
       const el = section(
         "model",
         head("One AppHost · WaitFor", [em("WaitFor"), " ends the startup race"], "A service starts once its dependency passes its health checks, or is Running if it has none. No sleep, no retry loop in a script."),
@@ -1112,7 +1301,7 @@
 
     // Start order is a local dev convenience: WaitFor is a startup gate, resilience handles runtime failures
     {
-      const track = (n, parts) => at(n, h("div", { class: "asp-tl-track" }, parts.map(([cls, from, to, label]) => h("i", { class: cls, style: { left: `${from}%`, width: `${to - from}%` } }, label))));
+      const track = (n, parts) => at(n, h("div", { class: "asp-tl-track" }, parts.map(([cls, from, to, label]) => h("i", { class: cls, style: { left: `${from}%`, width: `${to - from}%`, "--l": from } }, label))));
       const el = section(
         "model",
         head("One AppHost · resilience", ["Start order is a ", em("local dev convenience")], "WaitFor is a startup gate. Failures while your app is running are your app's job."),
@@ -1169,38 +1358,44 @@
 
     // ---------- band: aspire run ----------
 
-    // One command starts everything
+    // One command starts everything: aspire run builds the AppHost, starts each resource in WaitFor order (each card
+    // types its state and turns green), then every resource streams OTLP into the dashboard. Ports are synthetic.
     {
-      const el = section(
-        "run",
-        head("aspire run", ["One command starts ", em("everything")], null),
-        h(
-          "div",
-          { class: "asp-cols wide" },
-          term("~/shop", [
-            L(0, `<span class="p">$</span> aspire run`),
-            L(1, `<span class="d">  Building AppHost…</span>`),
-            L(1, `<span class="ok">  ✓</span> cache      <span class="d">Redis       running</span>`),
-            L(2, `<span class="ok">  ✓</span> api        <span class="d">Node.js     running</span>`),
-            L(2, `<span class="ok">  ✓</span> frontend   <span class="d">Vite        running</span>`),
-            L(3, ``),
-            L(3, `  Dashboard: <span class="p">https://localhost:17043/login?t=…</span>`),
-            L(3, `<span class="d">  Press Ctrl+C to stop the app.</span>`),
-          ]),
-          h(
-            "div",
-            { class: "asp-body" },
-            at(1, card("Build", "Containers and processes start together", p("Images pull, apps build, and dependencies wait for health."))),
-            at(3, card("Observe", "The dashboard is already running", p("Logs, traces and metrics flow in with no extra setup.")))
-          )
-        )
-      );
+      const res = (x, logo, title, sub, wait) => ({ x, y: 0, w: 360, h: 210, logo: logoUri(logo), title, sub, lines: [[wait, "dim"], ["✓ " + (title === "cache" ? "healthy" : "running"), "ok"]] });
+      const fx = flowScene({
+        vw: 1640,
+        vh: 470,
+        label: "aspire run builds the AppHost and starts the cache. Once the cache is healthy the api starts, then the frontend once the api is up. All three send logs, traces and metrics to the dashboard over OTLP.",
+        nodes: {
+          run: { x: 0, y: 30, w: 330, h: 150, logo: ASPIRE_LOGO, title: "aspire run", sub: "~/shop" },
+          cache: res(420, "redis", "cache", "Redis", "starting…"),
+          api: res(840, "nodedotjs", "api", "Node.js", "waitFor(cache)"),
+          web: res(1260, "vite", "frontend", "Vite", "waitFor(api)"),
+          dash: { x: 420, y: 310, w: 1200, h: 150, logo: ASPIRE_LOGO, title: "Dashboard", sub: "https://localhost:17043", lx: 660, ly: 58, lines: [["console · logs · traces · metrics", "k"], ["3 resources reporting", "ok"]] },
+        },
+        edges: {
+          go: { d: "M330 105 H420", token: "build" },
+          c2a: { d: "M780 105 H840", token: "healthy" },
+          a2w: { d: "M1200 105 H1260", token: "up" },
+          o1: { d: "M600 210 V310", token: "OTLP" },
+          o2: { d: "M1020 210 V310", token: "OTLP" },
+          o3: { d: "M1440 210 V310", token: "OTLP" },
+        },
+        beats: [
+          { cap: "One command. The AppHost builds, then starts what it declares.", do: [["show", "run", 0], ["light", "run", 0], ["show", "cache", 300], ["show", "api", 400], ["show", "web", 500], ["show", "dash", 600]] },
+          { cap: "WaitFor in action: the API starts only after the cache reports healthy.", do: [["dim", "run", 0], ["wire", "go", 0, 700], ["light", "cache", 700], ["type", "cache", 800], ["ok", "cache", 1500], ["wire", "c2a", 1700, 700], ["light", "api", 2400], ["type", "api", 2500], ["ok", "api", 3300]] },
+          { cap: "Then the frontend, once the API is up. No sleep 10 anywhere.", do: [["wire", "a2w", 200, 700], ["light", "web", 900], ["type", "web", 1000], ["ok", "web", 1700]] },
+          { cap: "And the dashboard is already listening. Five terminals became one command.", do: [["wire", "o1", 0, 900], ["wire", "o2", 150, 900], ["wire", "o3", 300, 900], ["light", "dash", 1200], ["type", "dash", 1300]] },
+        ],
+      });
+      const el = section("run", head("aspire run", ["One command starts ", em("everything")], "Containers and processes start in dependency order, and telemetry flows from the first second."), fx.el);
       slide(
         "one-command",
         "run",
-        "What: An illustrative aspire run session. The CLI builds the AppHost, starts the cache, API and frontend, and prints the dashboard link.\nWhy: Three terminals and a start script collapse into one command, and Ctrl+C stops all of it cleanly.\nWhen: This is the best place for a live demo. If you demo, run the starter template here and come back for the dashboard slide.",
+        "What: An illustrative aspire run. The CLI builds the AppHost and starts the cache; the api waits for the cache to be healthy, the frontend waits for the api, and all three stream OTLP logs, traces and metrics into the dashboard.\nWhy: This is WaitFor and references from the last band, running. Ducky's five terminals and the start script with sleep 10 collapse into one command, and Ctrl+C stops all of it.\nWhen: Best place for a live demo. If you demo, run the starter template here and come back for the dashboard slide.",
         el,
-        3
+        3,
+        fx
       );
     }
 
@@ -1283,6 +1478,45 @@
         "What: An illustrative trace detail page, laid out like the real dashboard. The frontend proxies GET /api/products to the api, the api checks the Redis cache, misses, fetches the catalog and writes the result back. Bars are coloured by resource.\nWhy: Seeing the whole request across processes is usually a production luxury. Aspire gives it to you on your laptop from the first run.\nWhen: Reveal spans one at a time and stop on the long catalog fetch. Ask who has debugged that with console.log. Timings are synthetic.",
         el,
         4
+      );
+    }
+
+    // Callback: Wednesday's failed checkout from #five-terminals, replayed as one trace. A trace id flies hop to hop,
+    // each resource lights and types the line it logged, and the database turns red where the request died.
+    {
+      const fx = flowScene({
+        vw: 1640,
+        vh: 540,
+        label: "Order 8812's checkout replayed as one trace: the frontend calls the api, which queues the order for the worker, which writes to Postgres and hits a deadlock. Redis is not part of this request.",
+        nodes: {
+          web: { x: 0, y: 30, w: 340, h: 210, logo: logoUri("vite"), title: "web", sub: ":3000", lines: [["ready in 612 ms", "dim"], ["POST /api/orders failed", "hit"]] },
+          api: { x: 433, y: 30, w: 340, h: 210, logo: logoUri("nodedotjs"), title: "api", sub: ":5000", lines: [["GET /orders 200 41ms", "dim"], ["POST /orders 500 3012ms", "hit"]] },
+          worker: { x: 866, y: 30, w: 340, h: 210, logo: logoUri("nodedotjs"), title: "worker", sub: "queue: orders", lines: [["Polling queue orders", "dim"], ["retry 3/3 order 8812", "hit"]] },
+          db: { x: 1300, y: 30, w: 340, h: 210, logo: logoUri("postgresql"), title: "postgres", sub: "orders db", lines: [["LOG: checkpoint complete", "dim"], ["ERROR: deadlock detected", "err"]] },
+          redis: { x: 866, y: 330, w: 340, h: 110, logo: logoUri("redis"), title: "redis", sub: "not in this trace", cls: "ghost" },
+        },
+        edges: {
+          a: { d: "M340 135 H433", token: "9b3e71d" },
+          b: { d: "M773 135 H866", token: "9b3e71d" },
+          c: { d: "M1206 135 H1300", token: "9b3e71d" },
+        },
+        extra: `<g data-sel="sum"><rect x="270" y="470" width="1100" height="64" rx="32" class="af-sum"/><text x="820" y="512" class="af-sumt">trace 9b3e71d · 4 resources · 3.0 s · 1 error span: postgres</text></g>`,
+        beats: [
+          { cap: "Wednesday, 16:00. Order 8812 failed, and its clues sat in four of five terminals.", do: [["show", "web", 0], ["show", "api", 120], ["show", "worker", 240], ["show", "db", 360], ["show", "redis", 480], ["type", "web", 500], ["type", "api", 500], ["type", "worker", 500], ["type", "db", 500]] },
+          { cap: "Now replay it with a trace id. The frontend's request carries it to the api…", do: [["light", "web", 0], ["wire", "a", 300, 1000], ["light", "api", 1300]] },
+          { cap: "…the api queues the order, and the worker picks it up with the same id…", do: [["dim", "web", 0], ["wire", "b", 200, 1000], ["light", "worker", 1200]] },
+          { cap: "…and the worker's write dies in Postgres. That's the bug.", do: [["dim", "api", 0], ["wire", "c", 200, 1000], ["bad", "db", 1200], ["light", "db", 1200]] },
+          { cap: "Same bug as Wednesday. One trace instead of five terminals, found in one click.", do: [["dim", "worker", 0], ["on", "sum", 200]] },
+        ],
+      });
+      const el = section("run", head(week(2, "Wednesday 16:00 · replayed"), ["Wednesday's bug, in ", em("one trace")], "The same failed checkout, now with OpenTelemetry. One id ties every hop together."), fx.el);
+      slide(
+        "checkout-trace",
+        "run",
+        "What: A callback to the five-terminals slide. The same illustrative failure, order 8812, replayed as one distributed trace: the trace id travels from the frontend to the api, through the orders queue to the worker, and into Postgres, where the deadlock is the one error span. Redis sat in its own terminal on Wednesday; the trace shows it was never part of this request.\nWhy: This is the payoff for Ducky's Wednesday. The audience saw the clues scattered by hand; now they watch correlation do it for them, which is what makes the dashboard click.\nWhen: First beat is the recap, then one click per hop. Pause on the red card, then land the summary pill. Values are illustrative.",
+        el,
+        4,
+        fx
       );
     }
 
@@ -1614,6 +1848,46 @@
       );
     }
 
+    // Callback: Thursday. Ducky asks a coding agent to fix order 8812; the agent reads the failing trace through the
+    // CLI, opens the code the error span points at, verifies with aspire start and wait, and hands back a fix with evidence.
+    {
+      const fx = flowScene({
+        vw: 1640,
+        vh: 540,
+        label: "Ducky asks a coding agent to fix order 8812. The agent queries the failing trace with aspire otel traces, opens the worker code the error span points at, fixes the lock order, restarts and waits with aspire start and aspire wait, replays the checkout successfully and returns the fix with the trace to Ducky.",
+        nodes: {
+          ducky: { x: 0, y: 10, w: 400, h: 200, logo: DUCKY, title: "Ducky", sub: "Thursday 10:00", lines: [["Fix the failed checkout,"], ["order 8812."]] },
+          agent: { x: 0, y: 340, w: 400, h: 120, logo: AGENT_MARK, title: "Coding agent", sub: "any agent with the CLI" },
+          otel: { x: 520, y: 320, w: 500, h: 200, logo: ASPIRE_LOGO, title: "aspire otel traces", sub: "the failing request", lines: [["9b3e71d POST /orders 3.0s", "k"], ["postgres: deadlock detected", "err"]] },
+          code: { x: 1140, y: 320, w: 500, h: 200, logo: logoUri("nodedotjs"), title: "worker/orders.ts", sub: "where the span points", lines: [["- UPDATE stock; INSERT order", "err"], ["+ lock rows in a fixed order", "ok"]] },
+          verify: { x: 1140, y: 10, w: 500, h: 200, logo: ASPIRE_LOGO, title: "aspire start · wait", sub: "replay the checkout", lines: [["POST /orders 201 84ms", "ok"], ["0 error spans", "ok"]] },
+        },
+        edges: {
+          ask: { d: "M200 210 V340", token: "prompt" },
+          read: { d: "M400 400 H520", token: "traces" },
+          open: { d: "M1020 420 H1140", token: "span" },
+          run: { d: "M1390 320 V210", token: "aspire start" },
+          back: { d: "M1140 110 H400", token: "fix + trace", label: "a one-file fix, with its evidence", lx: 770, ly: 92 },
+        },
+        beats: [
+          { cap: "Thursday. Ducky hands the failed checkout to a coding agent.", do: [["show", "ducky", 0], ["light", "ducky", 0], ["type", "ducky", 300], ["show", "agent", 600], ["show", "otel", 750], ["show", "code", 900], ["show", "verify", 1050]] },
+          { cap: "The agent doesn't guess from source. It asks Aspire for the failing trace.", do: [["dim", "ducky", 0], ["wire", "ask", 0, 700], ["light", "agent", 700], ["wire", "read", 900, 800], ["light", "otel", 1700], ["type", "otel", 1800], ["bad", "otel", 2600]] },
+          { cap: "The error span names the worker's write, so that's the only file it opens.", do: [["dim", "agent", 0], ["wire", "open", 200, 800], ["light", "code", 1000], ["type", "code", 1100]] },
+          { cap: "It restarts the app, waits for the worker and replays the checkout. Green.", do: [["dim", "code", 0], ["wire", "run", 200, 800], ["light", "verify", 1000], ["type", "verify", 1100], ["ok", "verify", 2000]] },
+          { cap: "Ducky reviews a one-file fix that arrives with its proof. Wednesday's lost afternoon took minutes.", do: [["dim", "verify", 0], ["wire", "back", 200, 1300], ["light", "ducky", 1500], ["ok", "ducky", 1500]] },
+        ],
+      });
+      const el = section("agents", head(week(3, "Thursday 10:00"), ["The agent fixes it ", em("from the trace")], "Same bug, same CLI you use. The agent reads evidence instead of guessing."), fx.el);
+      slide(
+        "agent-fix",
+        "agents",
+        "What: An illustrative agent session that closes Ducky's Wednesday bug. Ducky asks a coding agent to fix the failed checkout for order 8812. The agent runs aspire otel traces, finds the deadlock in the error span, opens the worker code that span points at, changes the lock order, restarts with aspire start, waits for the worker with aspire wait, replays the checkout and returns a one-file fix with the trace.\nWhy: The agents band's thesis in one story: architecture, live state and telemetry turn an agent from a guesser into a debugger, using the same commands a developer would run.\nWhen: One click per hop. Pause on the red trace card, then on the green verify card. The fix and timings are illustrative.",
+        el,
+        4,
+        fx
+      );
+    }
+
     // aspire agent init wires it up
     {
       const el = section(
@@ -1646,65 +1920,38 @@
       );
     }
 
-    // Every skill runs on the aspire CLI: app state and live aspire.dev docs
+    // Every skill runs on the aspire CLI: the agent's request drops through skills and MCP to the CLI, which answers
+    // from the live app (describe, logs, otel) and from aspire.dev (docs and API search).
     {
-      const el = section(
-        "agents sym",
-        head("Agents · CLI", ["Every skill runs on the ", em("aspire CLI")], "Skills and MCP call the same commands you type, so the agent never works from a stale copy."),
-        h(
-          "div",
-          { class: "asp-wire asp-hub asp-curve" },
-          h(
-            "div",
-            { class: "asp-node" },
-            h("h3", {}, "agent", h("small", {}, "skills and MCP")),
-            tools("copilot", "claude", "opencode")
-          ),
-          flowArrow(),
-          h(
-            "div",
-            { class: "asp-node asp-core" },
-            h("h3", {}, "aspire", h("small", {}, "one CLI, one source of truth")),
-            h("div", { class: "asp-chips" }, h("span", {}, "agent mcp"), h("span", {}, "agent init"))
-          ),
-          h("div"),
-          h(
-            "div",
-            { class: "asp-body" },
-            at(1, h("div", { class: "asp-node" }, h("h3", {}, "your app", h("small", {}, "live state, logs and traces")), h("div", { class: "asp-chips" }, h("span", {}, "describe"), h("span", {}, "wait"), h("span", {}, "logs"), h("span", {}, "otel")))),
-            at(2, h("div", { class: "asp-node" }, h("h3", {}, "aspire.dev", h("small", {}, "live docs and API reference")), h("div", { class: "asp-chips" }, h("span", {}, "docs search"), h("span", {}, "docs get"), h("span", {}, "api search"), h("span", {}, "api get"))))
-          )
-        ),
-        at(2, h("p", { class: "asp-note" }, "Docs and APIs are fetched from aspire.dev when asked, so the agent reads ", h("b", {}, "today's API"), ", not the one in its training data."))
-      );
-      // Two straight dashed arrows fork from the centre of the aspire card's right edge to the centre of each
-      // stacked card's left edge, each revealed with its card. Offsets are unscaled stage pixels.
-      const hub = el.querySelector(".asp-hub");
-      const layer = html("div", { class: "asp-curve-wires", "aria-hidden": "true" }, `<svg class="asp-flow"></svg>`);
-      const svg = layer.firstChild;
-      hub.append(layer);
-      const drawFork = () => {
-        // .asp-curve makes the hub the offsetParent, so every offset below is relative to it.
-        const core = hub.querySelector(".asp-core"), body = hub.querySelector(".asp-body");
-        const x1 = core.offsetLeft + core.offsetWidth, y1 = core.offsetTop + core.offsetHeight / 2;
-        svg.setAttribute("viewBox", `0 0 ${hub.offsetWidth} ${hub.offsetHeight}`);
-        svg.innerHTML = [...body.querySelectorAll(".asp-node")].map((n, i) => {
-          const x2 = n.offsetLeft - 4, y2 = n.offsetTop + n.offsetHeight / 2;
-          const a = Math.atan2(y2 - y1, x2 - x1), k = 10, w = 0.62;
-          const p = t => `${(x2 - k * Math.cos(a + t)).toFixed(1)} ${(y2 - k * Math.sin(a + t)).toFixed(1)}`;
-          return `<g data-at="${i + 1}"><path class="dash" d="M${x1 + 4} ${y1} L${x2} ${y2}"/><path class="head" d="M${p(-w)} L${x2} ${y2} L${p(w)}"/></g>`;
-        }).join("");
-        // The fork is rebuilt after the step engine painted, so mirror its current step onto it.
-        const step = Number(el.dataset.step || 0);
-        svg.querySelectorAll("g").forEach(g => g.classList.toggle("on", Number(g.dataset.at) <= step));
-      };
-      new ResizeObserver(drawFork).observe(hub);
+      const fx = flowScene({
+        vw: 1640,
+        vh: 480,
+        label: "A coding agent calls the aspire CLI through skills or MCP. The CLI answers questions about the running app with describe and otel, and questions about Aspire itself with docs search against aspire.dev.",
+        nodes: {
+          agent: { x: 0, y: 170, w: 380, h: 140, logo: AGENT_MARK, title: "Your agent", sub: "skills · MCP" },
+          cli: { x: 500, y: 150, w: 470, h: 180, logo: ASPIRE_LOGO, title: "aspire", sub: "one CLI, one source of truth", lines: [["agent mcp · agent init", "dim"]] },
+          app: { x: 1060, y: 0, w: 580, h: 210, logo: logoUri("nodedotjs"), title: "your app", sub: "live state, logs and traces", lines: [["$ aspire describe", "k"], ["cache ✓  api ✓  worker ✓", "ok"]] },
+          docs: { x: 1060, y: 270, w: 580, h: 210, logo: ASPIRE_LOGO, title: "aspire.dev", sub: "live docs and API reference", lines: [["$ aspire docs search redis", "k"], ["today's API, not training data", "ok"]] },
+        },
+        edges: {
+          call: { d: "M380 240 H500", token: "MCP" },
+          app: { d: "M970 220 C1015 220 1015 105 1060 105", token: "describe" },
+          docs: { d: "M970 260 C1015 260 1015 375 1060 375", token: "docs search" },
+        },
+        beats: [
+          { cap: "Skills and MCP are thin layers. Underneath, the agent runs the aspire CLI.", do: [["show", "agent", 0], ["light", "agent", 0], ["show", "app", 300], ["show", "docs", 400], ["wire", "call", 500, 800], ["light", "cli", 1300], ["type", "cli", 1400]] },
+          { cap: "Ask about the app: live resources, logs and traces, never a stale README.", do: [["dim", "agent", 0], ["wire", "app", 200, 900], ["light", "app", 1100], ["type", "app", 1200]] },
+          { cap: "Ask about Aspire: today's docs and API reference, fetched at the moment of use.", do: [["dim", "app", 0], ["wire", "docs", 200, 900], ["light", "docs", 1100], ["type", "docs", 1200]] },
+        ],
+      });
+      const el = section("agents sym", head("Agents · CLI", ["Every skill runs on the ", em("aspire CLI")], "Skills and MCP call the same commands you type, so you can rerun anything the agent did."), fx.el);
       slide(
         "agent-cli",
         "agents",
-        "What: Aspire's agent skills and its MCP server are thin layers over the aspire CLI. The same commands report the running app (describe, wait, logs, otel) and query aspire.dev live (docs search and get, api search and get).\nWhy: Agents guess when their training data is older than the framework. Querying the live docs and API reference at the moment of use closes that gap, and anything the agent does you can rerun yourself.\nWhen: Reveal the app branch, then the aspire.dev branch. If there's time, run aspire docs search redis in a terminal to show it.",
+        "What: Aspire's agent skills and its MCP server are thin layers over the aspire CLI. The same commands report the running app (describe, wait, logs, otel) and query aspire.dev live (docs search and get, api search and get).\nWhy: Agents guess when their training data is older than the framework. Querying the live docs and API reference at the moment of use closes that gap, and anything the agent does you can rerun yourself, which is exactly what the agent did for Ducky's checkout.\nWhen: One click per branch. If there's time, run aspire docs search redis in a terminal to show it.",
         el,
-        2
+        2,
+        fx
       );
     }
     // The extension hands agents real tools: VS Code language model tools plus the aspire agent mcp server
@@ -1807,34 +2054,43 @@
       );
     }
 
-    // Same model, any target
+    // Same model, any target: the AppHost fans out to four environments. Each wire draws to its target, the card lights
+    // and types the one AppHost line that adds it and what publish produces. Calls back to Friday's hand-written compose file.
     {
-      const wires = ["M0 320 C80 320 80 80 160 80", "M0 320 C80 320 80 240 160 240", "M0 320 C80 320 80 400 160 400", "M0 320 C80 320 80 560 160 560"];
-      const fan = `<svg class="asp-flow" viewBox="0 0 160 640" aria-hidden="true" style="--ac: var(--ac2)">${wires.map(d => `<path class="dash" d="${d}"/>`).join("")}</svg>`;
-      const el = section(
-        "deploy",
-        head("Deploy", ["Same model, ", em("any target")], "Add an environment to the AppHost and the same resources land there."),
-        h(
-          "div",
-          { class: "asp-fan" },
-          h("div", { class: "asp-fan-src" }, h("b", {}, "AppHost"), h("span", {}, "cache · api · frontend")),
-          html("div", { class: "asp-fan-wire" }, fan),
-          h(
-            "div",
-            { class: "asp-fan-out" },
-            at(0, card("Docker", "Docker Compose", html("pre", { class: "asp-code", "data-lang": "cs" }, L(0, `builder.<span class="k">AddDockerComposeEnvironment</span>(<span class="s">"compose"</span>);`)))),
-            at(1, card("Kubernetes", "Any cluster", html("pre", { class: "asp-code", "data-lang": "cs" }, L(1, `builder.<span class="k">AddKubernetesEnvironment</span>(<span class="s">"k8s"</span>);`)))),
-            at(2, card("Azure · ACA", "Azure Container Apps", html("pre", { class: "asp-code", "data-lang": "cs" }, L(2, `builder.<span class="k">AddAzureContainerAppEnvironment</span>(<span class="s">"aca"</span>);`)))),
-            at(3, card("AWS · preview", "AWS CDK", html("pre", { class: "asp-code", "data-lang": "cs" }, L(3, `builder.<span class="k">AddAWSCDKEnvironment</span>(<span class="s">"aws"</span>, CDKDefaultsProviderFactory.Preview_V1);`))))
-          )
-        )
-      );
+      const row = (y, logo, title, call, outp) => ({ x: 560, y, w: 1080, h: 110, logo, title, lx: 500, ly: 48, lh: 36, lines: [[call, "k"], [outp, "ok"]] });
+      const fx = flowScene({
+        vw: 1640,
+        vh: 500,
+        cls: "rows",
+        label: "One AppHost with cache, api and frontend fans out to Docker Compose, Kubernetes, Azure Container Apps and AWS CDK in preview, each added with one environment call.",
+        nodes: {
+          host: { x: 0, y: 175, w: 400, h: 150, logo: ASPIRE_LOGO, title: "AppHost", sub: "cache · api · frontend" },
+          compose: row(0, logoUri("docker"), "Docker Compose", 'AddDockerComposeEnvironment("compose")', "→ docker-compose.yaml + .env"),
+          k8s: row(130, logoUri("kubernetes"), "Kubernetes", 'AddKubernetesEnvironment("k8s")', "→ Helm chart for any cluster"),
+          aca: row(260, "assets/brand/azure-container-apps.svg", "Azure Container Apps", 'AddAzureContainerAppEnvironment("aca")', "→ Bicep, provisioned by aspire deploy"),
+          aws: row(390, logoUri("aws", ["#252f3e", "#f0f6fc"]), "AWS · preview", 'AddAWSCDKEnvironment("aws", …)', "→ AWS CDK stacks"),
+        },
+        edges: {
+          compose: { d: "M400 235 C480 235 480 55 560 55", token: "compose" },
+          k8s: { d: "M400 245 C480 245 480 185 560 185", token: "k8s" },
+          aca: { d: "M400 255 C480 255 480 315 560 315", token: "aca" },
+          aws: { d: "M400 265 C480 265 480 445 560 445", token: "aws" },
+        },
+        beats: [
+          { cap: "Add a compose environment, and Friday's hand-written compose file is generated from the model.", do: [["show", "host", 0], ["light", "host", 0], ["show", "compose", 200], ["show", "k8s", 300], ["show", "aca", 400], ["show", "aws", 500], ["wire", "compose", 700, 900], ["light", "compose", 1600], ["type", "compose", 1700]] },
+          { cap: "Kubernetes is one more line. Same resources, same references.", do: [["dim", "compose", 0], ["wire", "k8s", 200, 900], ["light", "k8s", 1100], ["type", "k8s", 1200]] },
+          { cap: "Azure Container Apps: aspire deploy provisions it and ships the app.", do: [["dim", "k8s", 0], ["wire", "aca", 200, 900], ["light", "aca", 1100], ["type", "aca", 1200]] },
+          { cap: "AWS too, through the AWS-maintained integration, in preview. One model, four targets.", do: [["dim", "aca", 0], ["wire", "aws", 200, 900], ["light", "aws", 1100], ["type", "aws", 1200]] },
+        ],
+      });
+      const el = section("deploy", head("Deploy", ["Same model, ", em("any target")], "Add an environment to the AppHost and the same resources land there."), fx.el);
       slide(
         "deploy-targets",
         "deploy",
-        "What: One AppHost fanning out to Docker Compose, Kubernetes, Azure Container Apps and AWS, each enabled with a single environment call. The AWS target comes from the AWS-maintained Aspire.Hosting.AWS integration, is in preview and synthesizes AWS CDK stacks. Custom targets can plug into the same model.\nWhy: The compose file from the toil band is now generated from code, so it can't drift from what you run locally.\nWhen: Reveal the targets one at a time. Connect the compose card back to the three-files slide. Call out that AWS is in preview.",
+        "What: One AppHost fanning out to Docker Compose, Kubernetes, Azure Container Apps and AWS, each enabled with a single environment call; each card types the call and what publishing produces. The AWS target comes from the AWS-maintained Aspire.Hosting.AWS integration, is in preview and synthesizes AWS CDK stacks. Custom targets can plug into the same model.\nWhy: The callback to Ducky's Friday: the compose file that disagreed with the README is now generated from code, so it can't drift from what you run locally.\nWhen: One click per target. Land the Friday callback on the first card. Call out that AWS is in preview.",
         el,
-        3
+        3,
+        fx
       );
     }
 
@@ -1886,6 +2142,30 @@
         "What: The recap. Each chore from the toil band goes into the AppHost and comes out as its replacement: one command, injected ports, gated startup, one source of truth and one dashboard.\nWhy: People remember the before-and-after more than any single feature. This is the slide they photograph.\nWhen: One click per row; keep it brisk, you've already explained every item. WaitFor waits for health checks when they're configured, otherwise for Running; it doesn't add retries. The last click shows all five, then hand them the install command.",
         el,
         5
+      );
+    }
+
+    // Bookend: next Monday. Ducky onboards the next teammate; the fourteen-step README from #readme-step-14 strikes
+    // through one line at a time and three steps type in. Illustrative.
+    {
+      const OLD = ["Install Docker Desktop", "Install Node.js (check .nvmrc)", "Install Redis, or use compose", "Copy .env.example to .env", "Ask a teammate for the API key", "Run docker compose up -d", "Wait for Postgres. Really wait.", "Run ./scripts/migrate.sh", "Start the API on port 5000", "If 5000 is taken, edit three files", "Start the worker in terminal two", "Start the web app in terminal three", "Ignore the warning about Redis", "Ask in chat why nothing loads"];
+      const NEW = [["Install Docker or Podman", ""], ["Install the Aspire CLI", "irm https://aspire.dev/install.ps1 | iex"], ["Clone, then run", "git clone …/shop && aspire run"]];
+      const el = section(
+        "start",
+        head(h("span", { class: "asp-week" }, h("img", { src: "assets/avatars/mona.jpg", alt: "Mona, the next new teammate" }), h("b", {}, "Next Monday"), h("span", { class: "time" }, "9:00 · Mona joins, Ducky onboards")), ["The README fits on ", em("a sticky note")], "Ducky hands the next new teammate the same repo. Everything that used to be a step now lives in the AppHost."),
+        h(
+          "div",
+          { class: "asp-bk" },
+          h("div", { class: "bk-old" }, h("div", { class: "bk-th" }, "README.md · last Monday"), h("ol", {}, OLD.map((t, i) => h("li", { style: { "--i": i } }, t))), h("div", { class: "bk-clock old" }, "≈ half a day")),
+          at(2, h("div", { class: "bk-new" }, h("div", { class: "bk-th" }, "README.md · today"), h("ol", {}, NEW.map(([t, c], i) => h("li", { style: { "--i": i } }, h("b", {}, t), c ? h("code", { style: { "--n": c.length } }, c) : null))), at(3, h("div", { class: "bk-clock" }, "≈ minutes to a running app"))))
+        )
+      );
+      slide(
+        "next-monday",
+        "start",
+        "What: The bookend to Ducky's first Monday. A week later the next teammate, Mona, joins and Ducky onboards them. The fourteen README steps strike through one at a time; three remain: install a container runtime, install the Aspire CLI, clone and run.\nWhy: The deck opened on a README that grew with every service. Closing on the same artifact makes the change concrete, and keeping the container runtime step keeps it honest.\nWhen: Click to strike the old steps, click to type the new README, click for the clock. Timings are illustrative.",
+        el,
+        3
       );
     }
 
@@ -2051,8 +2331,8 @@
   const TOURS = {
     quick: {
       title: "Ten-minute tour",
-      summary: "The pain, the AppHost, the dashboard and how to start",
-      slides: ["title", "these-errors", "readme-step-14", "apphost", "with-reference", "one-command", "dashboard", "deploy-targets", "before-after", "install", "finale"],
+      summary: "Ducky's week and its payoffs: the README, the AppHost, one trace, one agent fix and next Monday",
+      slides: ["title", "readme-step-14", "five-terminals", "apphost", "with-reference", "one-command", "checkout-trace", "agent-fix", "deploy-targets", "next-monday", "install", "finale"],
     },
   };
 
