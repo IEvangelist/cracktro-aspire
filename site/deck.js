@@ -863,6 +863,14 @@
         h("span", { class: "time" }, time)
       );
 
+    // A rounded orthogonal wire: right to xm, along it to y2, then a straight run into the target, so every
+    // arrowhead is entered head-on instead of at the end of a tight curve.
+    const elbow = (x1, y1, x2, y2, xm, r = 24) => {
+      if (y1 === y2) return `M${x1} ${y1} H${x2}`;
+      const s = Math.sign(y2 - y1), k = Math.min(r, Math.abs(y2 - y1) / 2);
+      return `M${x1} ${y1} H${xm - k} Q${xm} ${y1} ${xm} ${y1 + s * k} V${y2 - s * k} Q${xm} ${y2} ${xm + k} ${y2} H${x2}`;
+    };
+
     // flowScene: a gh-aw style flow in SVG. Cards rise in, wires draw themselves while a token flies along them
     // (optionally carrying a label), the target card lights up and its lines type on, and a caption types under it.
     // beats[k] plays when the slide reaches step k; earlier beats show finished, so stepping back never replays.
@@ -1269,9 +1277,9 @@
           web: { x: 1100, y: 250, w: 540, h: 190, logo: logoUri("vite"), title: "frontend", sub: "Vite app · env", lines: [["API_HTTP=http://localhost:61207", "k"]] },
         },
         edges: {
-          decl: { d: "M330 275 C376 275 376 55 420 55" },
+          decl: { d: "M165 200 V79 Q165 55 189 55 H420" },
           ref: { d: "M655 110 V250", token: "withReference(cache)", label: "connection", lx: 676, ly: 190, anchor: "start" },
-          port: { d: "M330 300 C376 300 376 470 420 470", token: "PORT", label: "assigned at run", lx: 300, ly: 470, anchor: "end" },
+          port: { d: "M165 350 V446 Q165 470 189 470 H420", token: "PORT", label: "assigned at run", lx: 300, ly: 454 },
           api: { d: "M1020 345 H1100", token: "API_HTTP" },
         },
         beats: [
@@ -1953,8 +1961,8 @@
         },
         edges: {
           call: { d: "M380 240 H500", token: "MCP" },
-          app: { d: "M970 220 C1015 220 1015 105 1060 105", token: "describe" },
-          docs: { d: "M970 260 C1015 260 1015 375 1060 375", token: "docs search" },
+          app: { d: elbow(970, 220, 1060, 105, 1000), token: "describe" },
+          docs: { d: elbow(970, 260, 1060, 375, 1000), token: "docs search" },
         },
         beats: [
           { cap: "Skills and MCP are thin layers. Underneath, the agent runs the aspire CLI.", do: [["show", "agent", 0], ["light", "agent", 0], ["show", "app", 300], ["show", "docs", 400], ["wire", "call", 500, 800], ["light", "cli", 1300], ["type", "cli", 1400]] },
@@ -2089,10 +2097,10 @@
           aws: row(390, logoUri("aws", ["#252f3e", "#f0f6fc"]), "AWS · preview", 'AddAWSCDKEnvironment("aws", …)', "→ AWS CDK stacks"),
         },
         edges: {
-          compose: { d: "M400 235 C480 235 480 55 560 55", token: "compose" },
-          k8s: { d: "M400 245 C480 245 480 185 560 185", token: "k8s" },
-          aca: { d: "M400 255 C480 255 480 315 560 315", token: "aca" },
-          aws: { d: "M400 265 C480 265 480 445 560 445", token: "aws" },
+          compose: { d: elbow(400, 235, 560, 55, 470), token: "compose" },
+          k8s: { d: elbow(400, 245, 560, 185, 470), token: "k8s" },
+          aca: { d: elbow(400, 255, 560, 315, 470), token: "aca" },
+          aws: { d: elbow(400, 265, 560, 445, 470), token: "aws" },
         },
         beats: [
           { cap: "Add a compose environment, and Friday's hand-written compose file is generated from the model.", do: [["show", "host", 0], ["light", "host", 0], ["show", "compose", 200], ["show", "k8s", 300], ["show", "aca", 400], ["show", "aws", 500], ["wire", "compose", 700, 900], ["light", "compose", 1600], ["type", "compose", 1700]] },
