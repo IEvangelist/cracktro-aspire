@@ -657,27 +657,27 @@ devices: pictograms
 
 #### Summary
 
-External services, connection strings and parameters bring shared databases and existing APIs into the model, wired with withReference like any other resource.
+External services, connection strings and Azure resources marked as existing bring shared databases, partner APIs and provisioned Azure resources into the model, wired with withReference like any other resource; each card lights the code lines it explains.
 
 #### Keywords
 
-AddExternalService, AddConnectionString, addParameter, parameters, secrets, existing resources, run as existing, publish as existing, Azure, withReference, service discovery
+AddExternalService, AddConnectionString, addParameter, parameters, existing resources, asExisting, runAsExisting, publishAsExisting, Azure Service Bus, addAzureServiceBus, resource group, withReference, service discovery
 
 #### Captions
 
-- Every team has a shared database or a partner API.
-- Give it a name in the model, and reference it like anything else.
-- Even the payments API we don't own?
-- Even that one. Service discovery and config stay in one place.
+- Every team has a shared database, a partner API or Azure resources already provisioned.
+- Give each a name in the model: an external service, a connection string, an Azure resource marked as existing.
+- Will it create a second Service Bus?
+- No. asExisting points at the one you have; runAsExisting or publishAsExisting limit that to local runs or deployments.
 
 #### Visualization
 
 slide-type: code
-narrative-pattern: contextualization
+narrative-pattern: overview-to-detail
 techniques: code-listing
 composition: juxtaposed
 animation: progressive-reveal
-
+devices: highlight
 ### Agents {#agents}
 
 #### Summary
@@ -718,7 +718,7 @@ techniques: small-multiples
 composition: panels
 animation: progressive-reveal
 
-### The agent fixes it from the trace {#agent-fix}
+### An agent fixes it from the trace {#agent-fix}
 
 #### Notes
 

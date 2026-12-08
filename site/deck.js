@@ -145,7 +145,15 @@
     .asp-code .tk-n { color: #79c0ff; }
     .asp-code .tk-p { color: #7ee787; }
     .asp-code .tk-o { color: #8b949e; }
-    .asp-code .hl { background: color-mix(in srgb, var(--ac) 22%, transparent); border-radius: 6px; padding: 0 4px; outline: 1px solid color-mix(in srgb, var(--ac) 60%, transparent); }
+    /* asp-cta: a call-to-action block under a terminal, tool pills then vertical links */
+    .asp-cta { display: grid; gap: 14px; justify-items: start; }
+    .asp-cta .asp-tools { justify-content: flex-start; margin-bottom: 10px; }
+    .asp-cta-link { display: flex; align-items: center; gap: 14px; color: #e6edf3; text-decoration: none; font: 500 26px/1.3 var(--mono); }
+    .asp-cta-link img { width: 30px; height: 30px; }
+    .asp-cta-link:hover span { color: var(--ac); text-decoration: underline; }    /* asp-spotcode: code lines tied to a step (data-spot) lift with a tinted bar; the other lines dim */
+    .asp-spotcode .asp-code { font-size: 21px; padding: 20px 26px; } opacity .4s ease, background .4s ease, box-shadow .4s ease; border-radius: 6px; }
+    .asp-spotcode:has(.asp-lift) .ln:not(.asp-lift) { opacity: .32; }
+    .asp-spotcode .ln.asp-lift { background: color-mix(in srgb, var(--ac) 16%, transparent); box-shadow: inset 4px 0 0 var(--ac); }    .asp-code .hl { background: color-mix(in srgb, var(--ac) 22%, transparent); border-radius: 6px; padding: 0 4px; outline: 1px solid color-mix(in srgb, var(--ac) 60%, transparent); }
     /* one AppHost in three languages: the kicker is a tab strip, and panels stacked in one grid cell swap by step */
     .asp-tabs { display: inline-flex; align-items: center; gap: 14px; }
     .asp-tabs b { font-weight: 500; padding: 3px 14px; border-radius: 999px; border: 1px solid #30363d; color: #9198a1; letter-spacing: .04em; text-transform: none;
@@ -833,7 +841,8 @@
         { class: "asp-week", style: { "--d": d } },
         h("img", { src: DUCKY, alt: "Ducky, the new teammate" }),
         h("b", {}, label),
-        h("span", { class: "days" }, h("i", { class: "rail" }), ...DAYS.map((n, i) => h("span", { class: i < d ? "past" : i === d ? "now" : "" }, n))),
+        h("span", { class: "days", "aria-hidden": "true" }, h("i", { class: "rail" }), ...DAYS.map((n, i) => h("span", { class: i < d ? "past" : i === d ? "now" : "", "data-d": n }))),
+        h("span", { class: "sep" }, " · "),
         h("span", { class: "time" }, time)
       );
 
@@ -1823,43 +1832,50 @@
       );
     }
 
-    // Or point at what already exists: external services, connection strings and parameters
+    // Or point at what already exists: external services, connection strings, and Azure resources marked as existing.
+    // Every line is visible from the start; each step lifts the lines its card explains (data-spot) and dims the rest.
     {
+      const S = (spot, markup) => `<span class="ln" data-at="0"${spot ? ` data-spot="${spot}"` : ""}>${markup || " "}</span>`;
       const ts =
-        L(0, `<span class="t">const</span> paymentsUrl = <span class="t">await</span> builder.<span class="k">addParameter</span>(<span class="s">"payments-url"</span>);`) +
-        L(0, `<span class="t">const</span> payments = <span class="t">await</span> builder`) +
-        L(0, `    .<span class="k">addExternalService</span>(<span class="s">"payments"</span>, paymentsUrl);`) +
-        L(0) +
-        L(1, `<span class="t">const</span> orders = <span class="t">await</span> builder.<span class="k">addConnectionString</span>(<span class="s">"orders"</span>);`) +
-        L(1) +
-        L(2, `<span class="t">await</span> builder.<span class="k">addNodeApp</span>(<span class="s">"api"</span>, <span class="s">"./api"</span>, <span class="s">"src/index.ts"</span>)`) +
-        L(2, `    .<span class="k">withReference</span>(payments)`) +
-        L(2, `    .<span class="k">withReference</span>(orders);`);
+        S("0", `<span class="t">const</span> paymentsUrl = <span class="t">await</span> builder.<span class="k">addParameter</span>(<span class="s">"payments-url"</span>);`) +
+        S("0", `<span class="t">const</span> payments = <span class="t">await</span> builder`) +
+        S("0", `    .<span class="k">addExternalService</span>(<span class="s">"payments"</span>, paymentsUrl);`) +
+        S() +
+        S("1", `<span class="t">const</span> orders = <span class="t">await</span> builder.<span class="k">addConnectionString</span>(<span class="s">"orders"</span>);`) +
+        S() +
+        S("", `<span class="t">const</span> api = <span class="t">await</span> builder.<span class="k">addNodeApp</span>(<span class="s">"api"</span>, <span class="s">"./api"</span>, <span class="s">"src/index.ts"</span>)`) +
+        S("0", `    .<span class="k">withReference</span>(payments)`) +
+        S("1", `    .<span class="k">withReference</span>(orders);`);
+      const az =
+        S("2", `<span class="t">const</span> busName = <span class="t">await</span> builder.<span class="k">addParameter</span>(<span class="s">"bus-name"</span>);`) +
+        S("2", `<span class="t">const</span> bus = <span class="t">await</span> builder.<span class="k">addAzureServiceBus</span>(<span class="s">"messaging"</span>);`) +
+        S("2", `<span class="t">await</span> bus.<span class="k">asExisting</span>(busName);  <span class="c">// or run/publishAsExisting</span>`) +
+        S() +
+        S("2", `<span class="t">await</span> api.<span class="k">withReference</span>(bus);`);
       const el = section(
         "integrate",
-        head("Integrations · apphost.mts", ["Or connect to what ", em("already exists")], "Shared databases, team APIs and SaaS endpoints join the model without a container."),
+        head("Integrations · apphost.mts", ["Or connect to what ", em("already exists")], "Shared databases, team APIs and Azure resources join the model without a new container."),
         h(
           "div",
           { class: "asp-cols code" },
-          html("pre", { class: "asp-code", "data-lang": "ts" }, ts),
+          h("div", { class: "asp-body asp-spotcode" }, html("pre", { class: "asp-code", "data-lang": "ts" }, ts), html("pre", { class: "asp-code", "data-lang": "ts" }, az)),
           h(
             "div",
             { class: "asp-body" },
             at(0, card(code("addExternalService"), "A URL with a name", p("The API finds the payments service by name, the same way it finds the cache."))),
             at(1, card(code("addConnectionString"), "Your existing database", p("Read from configuration, so each developer can point at their own copy."))),
-            at(2, card("Azure", "Use what's provisioned", p("Azure resources can be marked as existing, so the app connects to them instead of creating new ones.")))
+            at(2, card(code("asExisting"), "Use what's provisioned", p("Point at the Azure resource you already have. ", code("runAsExisting"), " for local runs only, ", code("publishAsExisting"), " for deployments only.")))
           )
         )
       );
       slide(
         "external-services",
         "integrate",
-        "What: Resources that Aspire doesn't run. A parameter holds the payments URL, addExternalService gives it a name, and addConnectionString reads an existing database's connection string from configuration. Both are passed to the API with withReference.\nWhy: Most teams have a shared database or a partner API they can't containerize. Those still belong in the model, so service discovery and config stay in one place.\nWhen: Ask who has a staging database everyone connects to. Mention that Azure resources can use run-as-existing or publish-as-existing.",
+        "What: Resources Aspire doesn't create. A parameter holds the payments URL and addExternalService gives it a name; addConnectionString reads an existing database's connection string from configuration; an Azure Service Bus marked asExisting points at the bus that's already provisioned. Each step lights the lines its card explains.\nWhy: Most teams have a shared database, a partner API or Azure resources they can't recreate. Those still belong in the model, so service discovery and config stay in one place.\nWhen: One click per card. Ask who has a staging database everyone connects to. On the Azure card: asExisting applies to run and publish, runAsExisting only to local runs, publishAsExisting only to deployments; each also takes an optional resource group.",
         el,
         2
       );
     }
-
     // ---------- band: agents ----------
 
     // Your agent sees what you see
@@ -1914,7 +1930,7 @@
           { cap: "Ducky reviews a one-file fix that arrives with its proof. Wednesday's lost afternoon took minutes.", do: [["dim", "verify", 0], ["wire", "back", 200, 1300], ["light", "ducky", 1500], ["ok", "ducky", 1500]] },
         ],
       });
-      const el = section("agents", head(week(3, "Thursday 10:00"), ["The agent fixes it ", em("from the trace")], "Same bug, same CLI you use. The agent reads evidence instead of guessing."), fx.el);
+      const el = section("agents", head(week(3, "Thursday 10:00"), ["An agent fixes it ", em("from the trace")], "Same bug, same CLI you use. The agent reads evidence instead of guessing."), fx.el);
       slide(
         "agent-fix",
         "agents",
@@ -1933,13 +1949,32 @@
         h(
           "div",
           { class: "asp-cols wide" },
-          term("~/shop", [
-            L(0, `<span class="p">$</span> aspire agent init`),
-            L(1, `<span class="d">  Select agents:</span>  GitHub Copilot, Claude Code`),
-            L(1, `<span class="d">  Select skills:</span>  aspire`),
-            L(2, `<span class="ok">  ✓</span> <span class="d">Aspire plugin enabled</span>`),
-            L(2, `<span class="ok">  ✓</span> <span class="d">Workflow skills installed</span>`),
-          ]),
+          h(
+            "div",
+            { class: "asp-body" },
+            term("~/shop", [
+              L(0, `<span class="p">$</span> aspire agent init`),
+              L(1, `<span class="d">  Select agents:</span>  GitHub Copilot, Claude Code`),
+              L(1, `<span class="d">  Select skills:</span>  aspire`),
+              L(2, `<span class="ok">  ✓</span> <span class="d">Aspire plugin enabled</span>`),
+              L(2, `<span class="ok">  ✓</span> <span class="d">Workflow skills installed</span>`),
+            ]),
+            // Call to action: the agents it works with, then where to read more (vertical links, URL without https://).
+            at(
+              2,
+              h(
+                "div",
+                { class: "asp-cta" },
+                h("div", { class: "asp-lbl" }, "Works with"),
+                tools("copilot", "claude", "opencode", "vscode"),
+                h("div", { class: "asp-lbl" }, "Learn more"),
+                ...[
+                  ["https://aspire.dev/get-started/ai-coding-agents/", "aspire.dev/get-started/ai-coding-agents"],
+                  ["https://aspire.dev/get-started/aspire-skills/", "aspire.dev/get-started/aspire-skills"],
+                ].map(([href, text]) => h("a", { class: "asp-cta-link", href, target: "_blank", rel: "noopener" }, h("img", { src: ASPIRE_LOGO, alt: "" }), h("span", {}, text)))
+              )
+            )
+          ),
           h(
             "div",
             { class: "asp-body" },
@@ -2258,7 +2293,7 @@
       const NEW = [["Install Docker or Podman", ""], ["Install the Aspire CLI", "irm https://aspire.dev/install.ps1 | iex"], ["Clone, then run", "git clone …/shop && aspire run"]];
       const el = section(
         "start",
-        head(h("span", { class: "asp-week" }, h("img", { src: "assets/avatars/mona.jpg", alt: "Mona, the next new teammate" }), h("b", {}, "Next Monday"), h("span", { class: "time" }, "9:00 · Mona joins, Ducky onboards")), ["The README fits on ", em("a sticky note")], "Ducky hands the next new teammate the same repo. Everything that used to be a step now lives in the AppHost."),
+        head(h("span", { class: "asp-week" }, h("img", { src: "assets/avatars/mona.jpg", alt: "Mona, the next new teammate" }), h("b", {}, "Next Monday"), h("span", { class: "sep" }, " · "), h("span", { class: "time" }, "9:00 · Mona joins, Ducky onboards")), ["The README fits on ", em("a sticky note")], "Ducky hands the next new teammate the same repo. Everything that used to be a step now lives in the AppHost."),
         h(
           "div",
           { class: "asp-bk" },
